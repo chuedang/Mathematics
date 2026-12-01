@@ -18,7 +18,7 @@
         <div class="mg-coin-chip">💰 <span id="mgHubCoins" class="num">0</span></div>
       </div>
       <div class="mghub-grid">
-        <button class="mghub-card" onclick="mgHubGo('math')"><img src="Icon/cal.png" alt=""><b>บวก ลบ คูณ หาร</b><small>ตอบถูกข้อละ +10 💰</small></button>
+        <button class="mghub-card" onclick="mgHubGo('math')"><img src="Icon/cal.png" alt=""><b>บวก ลบ คูณ หาร</b><small>เลือกโหมดฝึกได้ตามใจ</small></button>
         <button class="mghub-card" onclick="mgHubGo('factor')"><img src="Icon/factor.png" alt=""><b>แยกตัวประกอบ</b><small>ถูกข้อละ +20 💰</small></button>
         <button class="mghub-card" onclick="mgHubGo('equation')"><img src="Icon/equation.png" alt=""><b>แก้สมการ</b><small>ถูกข้อละ +20 💰 (2 ตัวแปร +50)</small></button>
         <button class="mghub-card" onclick="mgHubGo('plant')"><img src="Icon/Plant.png" alt=""><b>แปลงผัก</b><small>ซ่อมสำเร็จ +500 💰 ต่อแปลง</small></button>
@@ -41,8 +41,41 @@
 
       <!-- โหมดตอบโจทย์เลข -->
       <div class="mg-pane" id="mgMathPane">
+        <!-- ขั้นที่ 1: เลือกโหมด -->
+        <div class="mm-step" id="mmStepMode">
+          <div class="mm-heading">อยากฝึกแบบไหน?</div>
+          <button class="mm-choice" onclick="mmPickMode('mix')"><span class="mm-icon mix">🔀</span><span class="mm-text"><b>โหมดผสม</b><small>บวก ลบ คูณ หาร รวมกัน</small></span></button>
+          <button class="mm-choice" onclick="mmPickMode('add')"><span class="mm-icon add">+</span><span class="mm-text"><b>การบวก</b><small>เลข 2 หลัก บวกกัน</small></span></button>
+          <button class="mm-choice" onclick="mmPickMode('sub')"><span class="mm-icon sub">−</span><span class="mm-text"><b>การลบ</b><small>เลข 2 หลัก ลบกัน</small></span></button>
+          <button class="mm-choice" onclick="mmPickMode('mul')"><span class="mm-icon mul">×</span><span class="mm-text"><b>การคูณ</b><small>ได้เงิน 25% ของคำตอบ</small></span></button>
+          <button class="mm-choice" onclick="mmPickMode('div')"><span class="mm-icon div">÷</span><span class="mm-text"><b>การหาร</b><small>หารลงตัวทุกข้อ</small></span></button>
+        </div>
+
+        <!-- ขั้นที่ 2 (เฉพาะการคูณ): เลือกจำนวนหลัก -->
+        <div class="mm-step" id="mmStepDigits">
+          <div class="mm-heading">คูณเลขกี่หลักดี?</div>
+          <button class="mm-choice" onclick="mmPickDigits(1)"><span class="mm-icon mul">1</span><span class="mm-text"><b>หลักเดียว × หลักเดียว</b><small>เช่น 7 × 8</small></span></button>
+          <button class="mm-choice" onclick="mmPickDigits(2)"><span class="mm-icon mix">2</span><span class="mm-text"><b>สองหลัก × สองหลัก</b><small>เช่น 24 × 37</small></span></button>
+        </div>
+
+        <!-- ขั้นที่ 3 (เฉพาะสองหลัก): เลือกช่วงตัวเลข -->
+        <div class="mm-step" id="mmStepRange">
+          <div class="mm-heading">เลือกช่วงตัวเลข</div>
+          <button class="mm-choice" onclick="mmPickRange(0)"><span class="mm-icon mix">🔀</span><span class="mm-text"><b>ผสมทุกหลัก</b><small>สุ่มจาก 10–99</small></span></button>
+          <div class="mm-sub">หรือฝึกทีละช่วง</div>
+          <div class="mm-range-grid">
+            ${[1,2,3,4,5,6,7,8,9].map(t => `<button class="mm-range" onclick="mmPickRange(${t})"><b>${t}0</b><small>${t}0–${t}9</small></button>`).join('')}
+          </div>
+        </div>
+
+        <!-- หน้าเล่น -->
+        <div class="mm-step" id="mmStepPlay">
+          <div class="mm-current">
+            <span id="mmCurrentLabel"></span>
+            <button class="mm-change" onclick="mmShowStep('mode')">เปลี่ยนโหมด</button>
+          </div>
         <div class="mg-card">
-          <div class="mg-reward-line">ตอบถูกข้อละ <b>+10 💰 เหรียญ</b> และ <b>+10 ⭐ EXP</b></div>
+          <div class="mg-reward-line" id="mgRewardLine"></div>
           <div class="mg-timer-track"><div class="mg-timer-fill" id="mgTimerFill"></div></div>
           <div class="mg-timer-text" id="mgTimerText">เหลือเวลา 10 วินาที</div>
           <div class="mg-equation" id="mgEquation">-</div>
@@ -67,6 +100,7 @@
           </div>
         </div>
         <div class="mg-session" id="mgSessionStats"></div>
+        </div>
       </div>
 
       <!-- โหมดแยกตัวประกอบ -->
@@ -247,7 +281,7 @@
 /* =====================================================================
    🎮 MINIGAME  (ไอคอน Icon/Minigame.png) → เกม 4 ช่องอยู่ในเมนูกระเป๋าเลย กดแล้วเข้าเกมตรงๆ
    1) 🧮 คิดเลข (Icon/cal.png)  บวก ลบ คูณ หาร (ใช้ generateMathChallenge ตัวเดียวกับตอนต่อสู้)
-        ตอบถูกข้อละ +10 เหรียญ +10 EXP
+        เลือกโหมด ผสม/บวก/ลบ/คูณ/หาร ก่อนเล่น · ได้ +10 เหรียญ (โหมดคูณได้ 25% ของคำตอบ) +10 EXP
    2) 🎰 สุ่มของ (Icon/random.png)  วงล้อสุ่มไอเทม ราคา 200 เหรียญ / ครั้ง
         รางวัล: อาหาร, วัคซีน, มังกรไฟ (ถ้าสัตว์เต็มคอก → แปลงเป็นเงิน 1,000 เหรียญแทน)
    3) 📐 แก้สมการ (Icon/equation.png)  แบบ 1) ax + b = c  2) a + bx = c  3) ระบบสมการ 2 ตัวแปร  จับเวลา 3 นาที/ข้อ
@@ -258,7 +292,9 @@
 
 const MG_REWARD_COIN = 10;         // เหรียญต่อ 1 ข้อที่ตอบถูก
 const MG_REWARD_EXP  = 10;         // EXP ต่อ 1 ข้อที่ตอบถูก
-const MG_MATH_NUM_COUNT = 3;       // จำนวนตัวเลขในโจทย์ (3 ตัว เท่ากับสกิล 2 ตอนต่อสู้)
+const MG_MATH_NUM_COUNT = 3;       // จำนวนตัวเลขในโจทย์โหมดผสม (3 ตัว เท่ากับสกิล 2 ตอนต่อสู้)
+const MG_MUL_REWARD_RATE = 0.25;   // โหมดคูณ: ได้เหรียญ = 25% ของคำตอบ
+const MG_MUL2_TIME_LIMIT = 60;     // เวลา (วินาที) ของโหมดคูณสองหลัก × สองหลัก
 const ROULETTE_COST = 200;         // ราคาต่อการหมุน 1 ครั้ง
 const ROULETTE_FULL_COINS = 1000;  // เงินที่ได้แทนมังกรไฟ เมื่อสัตว์เต็มคอก
 
@@ -280,6 +316,11 @@ let mgTimeLeft = MATH_CHALLENGE_TIME_LIMIT;
 let mgTimerInterval = null;
 let mgNextTimeout = null;
 let mgCorrectCount = 0;
+let mgTotalCoin = 0;
+let mmStep = 'mode';     // หน้าที่แสดงอยู่: mode | digits | range | play
+let mmMode = 'mix';      // mix | add | sub | mul | div
+let mmDigits = 1;        // โหมดคูณ: 1 หรือ 2 หลัก
+let mmRange = 0;         // คูณสองหลัก: 0 = ผสม 10–99, 1–9 = ช่วง 10–19 ... 90–99
 
 let rlSpinning = false;
 let rlPoolCache = null;
@@ -292,6 +333,7 @@ const MG_PANES  = { math: 'mgMathPane', roulette: 'mgRoulettePane', equation: 'm
 
 function openMinigame(game) {
   mgCorrectCount = 0;
+  mgTotalCoin = 0;
   eqCorrectCount = 0;
   eqTotalCoin = 0;
   eqTotalExp = 0;
@@ -318,7 +360,15 @@ function closeMinigame() {
 }
 
 // ปุ่มย้อนกลับ: ออกจากเกมกลับหน้าหลักเลย (เลือกเกมจากเมนูในกระเป๋าแล้ว)
+// ถ้าอยู่ในเกมคิดเลข จะถอยทีละหน้า (เล่น → ช่วงตัวเลข → จำนวนหลัก → เลือกโหมด → ออก)
 function mgBack() {
+  if (mgActiveTab === 'math' && mmStep !== 'mode') {
+    let prev = 'mode';
+    if (mmStep === 'range') prev = 'digits';
+    else if (mmStep === 'play' && mmMode === 'mul') prev = mmDigits === 2 ? 'range' : 'digits';
+    mmShowStep(prev);
+    return;
+  }
   closeMinigame();
 }
 
@@ -334,7 +384,7 @@ function switchMinigameTab(tab) {
   });
   document.getElementById("mgTitle").textContent = MG_TITLES[tab] || '🎮 มินิเกม';
 
-  if (tab === 'math') mgNewQuestion();
+  if (tab === 'math') mmShowStep('mode');
   else if (tab === 'roulette') rlUpdateSpinBtn();
   else if (tab === 'equation') { eqUpdateSessionStats(); eqNewQuestion(); }
   else if (tab === 'factor') fcStart();
@@ -348,18 +398,102 @@ function mgRefreshCoins() {
 
 function mgUpdateSessionStats() {
   const el = document.getElementById("mgSessionStats");
-  if (el) el.innerHTML = `รอบนี้ตอบถูก <b class="num">${mgCorrectCount}</b> ข้อ → 💰 +${mgCorrectCount * MG_REWARD_COIN} | ⭐ +${mgCorrectCount * MG_REWARD_EXP}`;
+  if (el) el.innerHTML = `รอบนี้ตอบถูก <b class="num">${mgCorrectCount}</b> ข้อ → 💰 +${mgTotalCoin} | ⭐ +${mgCorrectCount * MG_REWARD_EXP}`;
 }
 
 /* ---------- 🧮 โหมดตอบโจทย์เลข ---------- */
 
+function mmShowStep(step) {
+  mgStopTimer();
+  clearTimeout(mgNextTimeout);
+  mgLocked = true;
+  mmStep = step;
+  const ids = { mode: 'mmStepMode', digits: 'mmStepDigits', range: 'mmStepRange', play: 'mmStepPlay' };
+  Object.keys(ids).forEach(k => {
+    document.getElementById(ids[k]).classList.toggle('active', k === step);
+  });
+  document.getElementById("mgMathPane").scrollTop = 0;
+}
+
+function mmPickMode(mode) {
+  mmMode = mode;
+  if (mode === 'mul') mmShowStep('digits');
+  else mmStartPlay();
+}
+
+function mmPickDigits(digits) {
+  mmDigits = digits;
+  if (digits === 2) mmShowStep('range');
+  else mmStartPlay();
+}
+
+function mmPickRange(range) {
+  mmRange = range;
+  mmStartPlay();
+}
+
+function mmStartPlay() {
+  const names = { mix: '🔀 โหมดผสม', add: '➕ การบวก', sub: '➖ การลบ', mul: '✖️ การคูณ', div: '➗ การหาร' };
+  let label = names[mmMode];
+  if (mmMode === 'mul') {
+    if (mmDigits === 1) label += ' · หลักเดียว';
+    else label += mmRange ? ` · ${mmRange}0–${mmRange}9` : ' · 10–99';
+  }
+  document.getElementById("mmCurrentLabel").textContent = label;
+  const coinText = mmMode === 'mul' ? 'เหรียญ 25% ของคำตอบ' : `+${MG_REWARD_COIN} 💰 เหรียญ`;
+  document.getElementById("mgRewardLine").innerHTML = `ตอบถูกได้ <b>${coinText}</b> และ <b>+${MG_REWARD_EXP} ⭐ EXP</b>`;
+  mmShowStep('play');
+  mgNewQuestion();
+}
+
+function mmRandInt(min, max) {
+  return min + Math.floor(Math.random() * (max - min + 1));
+}
+
+function mmMakeQuestion() {
+  if (mmMode === 'add') {
+    const a = mmRandInt(10, 99), b = mmRandInt(10, 99);
+    return { equationText: `${a} + ${b}`, answer: a + b };
+  }
+  if (mmMode === 'sub') {
+    let a = mmRandInt(10, 99), b = mmRandInt(10, 99);
+    if (a < b) [a, b] = [b, a];          // ไม่ให้คำตอบติดลบ (แป้นตัวเลขไม่มีเครื่องหมายลบ)
+    return { equationText: `${a} − ${b}`, answer: a - b };
+  }
+  if (mmMode === 'mul') {
+    let min = 2, max = 9;
+    if (mmDigits === 2) {
+      min = mmRange ? mmRange * 10 : 10;
+      max = mmRange ? mmRange * 10 + 9 : 99;
+    }
+    const a = mmRandInt(min, max), b = mmRandInt(min, max);
+    return { equationText: `${a} × ${b}`, answer: a * b };
+  }
+  if (mmMode === 'div') {
+    const divisor = mmRandInt(2, 9), quotient = mmRandInt(2, 12);
+    return { equationText: `${divisor * quotient} ÷ ${divisor}`, answer: quotient };
+  }
+  return generateMathChallenge(MG_MATH_NUM_COUNT);
+}
+
+function mgTimeLimit() {
+  return (mmMode === 'mul' && mmDigits === 2) ? MG_MUL2_TIME_LIMIT : MATH_CHALLENGE_TIME_LIMIT;
+}
+
+function mgCoinReward(answer) {
+  return mmMode === 'mul' ? Math.max(1, Math.round(answer * MG_MUL_REWARD_RATE)) : MG_REWARD_COIN;
+}
+
 function mgNewQuestion() {
   clearTimeout(mgNextTimeout);
-  const ch = generateMathChallenge(MG_MATH_NUM_COUNT);
+  let ch = mmMakeQuestion();
+  const eqEl = document.getElementById("mgEquation");
+  // ไม่ให้ออกโจทย์เดิมซ้ำติดกัน
+  for (let i = 0; i < 10 && eqEl.textContent === `${ch.equationText} = ?`; i++) ch = mmMakeQuestion();
   mgAnswer = ch.answer;
   mgInput = "";
   mgLocked = false;
-  document.getElementById("mgEquation").textContent = `${ch.equationText} = ?`;
+  eqEl.textContent = `${ch.equationText} = ?`;
   document.getElementById("mgAnswerBox").innerHTML = "&nbsp;";
   mgSetFeedback("", "");
   mgStartTimer();
@@ -373,7 +507,7 @@ function mgSetFeedback(text, kind) {
 
 function mgStartTimer() {
   mgStopTimer();
-  mgTimeLeft = MATH_CHALLENGE_TIME_LIMIT;
+  mgTimeLeft = mgTimeLimit();
   mgUpdateTimerUI(true);
   mgTimerInterval = setInterval(() => {
     mgTimeLeft -= 1;
@@ -393,7 +527,7 @@ function mgUpdateTimerUI(isReset) {
   const fill = document.getElementById("mgTimerFill");
   const text = document.getElementById("mgTimerText");
   const shown = Math.max(0, mgTimeLeft);
-  const pct = Math.max(0, (shown / MATH_CHALLENGE_TIME_LIMIT) * 100);
+  const pct = Math.max(0, (shown / mgTimeLimit()) * 100);
   if (fill) {
     if (isReset) {
       fill.style.transition = "none";
@@ -438,14 +572,16 @@ function mgSubmit() {
 
   if (userAnswer === mgAnswer) {
     const levelBefore = wallet.level;
-    wallet.coins += MG_REWARD_COIN;
+    const coin = mgCoinReward(mgAnswer);
+    wallet.coins += coin;
     wallet.exp += MG_REWARD_EXP;
     mgCorrectCount++;
+    mgTotalCoin += coin;
 
     updateWalletUI();          // อัปเดตเหรียญ/EXP/เลเวลในหน้าหลักด้วย
     mgRefreshCoins();
     mgUpdateSessionStats();
-    mgSetFeedback(`✅ ถูกต้อง! +${MG_REWARD_COIN} 💰  +${MG_REWARD_EXP} ⭐`, "good");
+    mgSetFeedback(`✅ ถูกต้อง! +${coin} 💰  +${MG_REWARD_EXP} ⭐`, "good");
     if (wallet.level > levelBefore) popMessage(`🎉 เลเวลอัป! ตอนนี้ Lv.${wallet.level}`);
 
     saveWalletAndData().catch(() => {});   // เซฟแบบต่อคิว ไม่ซ้อนกัน
@@ -460,6 +596,7 @@ function mgKeyHandler(e) {
   const screen = document.getElementById("minigameScreen");
   if (!screen || screen.style.display !== "flex") return;
   if (mgActiveTab === 'math') {
+    if (mmStep !== 'play') return;
     if (e.key >= '0' && e.key <= '9') mgPress(e.key);
     else if (e.key === 'Backspace') mgBackspace();
     else if (e.key === 'Enter') mgSubmit();
@@ -4672,6 +4809,37 @@ window.closeConicScreen = closeConic;
   @keyframes bgProg{from{width:0}to{width:100%}}
   @keyframes bgPulse{from{transform:scale(1)}to{transform:scale(1.07)}}
   @keyframes bgZone{from{background:rgba(255,255,255,.35)}to{background:rgba(255,255,255,.7)}}
+
+  /* --- ป้ายออเดอร์เป็นโจทย์ log + หน้าต่างขยายพร้อมแป้นตัวเลข --- */
+  .bg-bub.tk{left:52%;width:40%;min-width:130px}
+  .bg-tk{cursor:pointer;background:#fff6cf;border:2px dashed #d8a233;border-radius:9px;padding:4px 5px 5px;text-align:center;transform:rotate(-1.2deg);box-shadow:0 2px 0 rgba(120,80,20,.25);touch-action:manipulation}
+  .bg-tk-h{font-size:10px;font-weight:600;color:#a05a14}
+  .bg-tk-q{font-size:12px;color:#3b2a14;margin:3px 0;overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:none}
+  .bg-tk-q::-webkit-scrollbar{display:none}
+  .bg-tk-q .katex{font-size:1em}
+  .bg-tk-go{font-size:10px;font-weight:600;color:#e74f66;animation:bgPulse .8s ease-in-out infinite alternate}
+  .bg-log{display:none;position:absolute;inset:0;z-index:350;background:rgba(40,25,10,.72);align-items:center;justify-content:center;padding:12px}
+  .bg-log-card{position:relative;width:100%;max-width:360px;max-height:100%;overflow-y:auto;background:#fff9ee;border-radius:22px;padding:14px 14px 12px;box-shadow:0 14px 30px rgba(0,0,0,.45);animation:bgPop .22s ease-out}
+  .bg-log-card.shake{animation:bgShake .4s}
+  .bg-log-x{position:absolute;right:10px;top:10px;width:30px;height:30px;border:none;border-radius:50%;background:#efe3cc;color:#6b4423;font-size:15px;font-weight:700;cursor:pointer}
+  .bg-log-h{font-size:16px;font-weight:600;color:#8a3b12;text-align:center;margin:0 34px 6px}
+  .bg-log-sub{font-size:11px;text-align:center;color:#7a6a58;margin-bottom:6px}
+  .bg-log-q{min-height:64px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:22px;color:#2f2a22;background:#fff;border:2px dashed #d8a233;border-radius:14px;padding:8px 6px;margin-bottom:8px;overflow-x:auto}
+  .bg-log-q .katex{font-size:1.1em}
+  .bg-log-ans{width:120px;margin:0 auto 4px;padding:6px 12px;background:#fff9db;border:2px solid #e0a82e;border-radius:10px;font-family:'Baloo 2',sans-serif;font-size:26px;font-weight:800;text-align:center;color:#3b2a14}
+  .bg-log-msg{min-height:20px;text-align:center;font-size:12px;font-weight:600;margin-bottom:6px;color:#7a6a58}
+  .bg-log-msg.bad{color:#d03a52}
+  .bg-log-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .bg-log-keys button{font-family:'Baloo 2',sans-serif;font-size:22px;font-weight:700;padding:10px 0;border:none;border-radius:14px;background:#fff;color:#3b2a14;box-shadow:0 3px 0 #e2d7c3;cursor:pointer;touch-action:manipulation}
+  .bg-log-keys button:active{transform:translateY(3px);box-shadow:none}
+  .bg-log-keys button.back{background:#e8e0d0}
+  .bg-log-keys button.ok{background:#3f9463;color:#fff;box-shadow:0 3px 0 #2d6b47}
+  .bg-log-help{margin-top:8px;font-size:12px;color:#5b3a16}
+  .bg-log-help summary{cursor:pointer;font-weight:600}
+  .bg-lf{padding:3px 0;border-bottom:1px dashed #ead9bd}
+  .bg-lf .katex{font-size:1em}
+  .bg-intro-card{max-height:100%;overflow-y:auto}
+  @keyframes bgPop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
   `;
   const stEl = document.createElement('style'); stEl.textContent = css; document.head.appendChild(stEl);
 
@@ -4718,12 +4886,33 @@ window.closeConicScreen = closeConic;
       <div class="bg-ing" id="bgIng"></div>
     </div>
 
+    <!-- 📋 หน้าต่างโจทย์ log (ขยายจากป้ายออเดอร์) -->
+    <div class="bg-log" id="bgLog">
+      <div class="bg-log-card" id="bgLogCard">
+        <button class="bg-log-x" id="bgLogX" type="button" aria-label="ปิด">✕</button>
+        <div class="bg-log-h">📋 ออเดอร์ของลูกค้า</div>
+        <div class="bg-pat"><i id="bgLogPatI"></i></div>
+        <div class="bg-log-sub">หาค่าของ log ให้ถูก เพื่อรับออเดอร์</div>
+        <div class="bg-log-q"><span id="bgLogQ"></span></div>
+        <div class="bg-log-ans" id="bgLogAns">&nbsp;</div>
+        <div class="bg-log-msg" id="bgLogMsg"></div>
+        <div class="bg-log-keys" id="bgLogKeys">
+          <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+          <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+          <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+          <button type="button" class="back" data-k="back">⌫</button><button type="button" data-k="0">0</button><button type="button" class="ok" data-k="ok">✓</button>
+        </div>
+        <details class="bg-log-help"><summary>📘 สมบัติของ log</summary><div id="bgLogHelp"></div></details>
+      </div>
+    </div>
+
     <div class="bg-intro" id="bgIntro"><div class="bg-intro-card">
       <h3>🍔 เปิดร้านเบอร์เกอร์!</h3>
-      <p>1) ดูออเดอร์ในบับเบิลของลูกค้า แล้ว<b>ลากวัตถุดิบจากใต้โต๊ะขึ้นมาเรียงบนถาด</b>ให้ตรง (แตะก็ใส่ได้)</p>
-      <p>2) <b>เฟรนฟราย (ขวา):</b> กดค้างกองเฟรนฟราย แล้วลากไปใส่กล่องเปล่า</p>
-      <p>3) <b>โคล่า (ซ้าย):</b> ลากแก้วเปล่าไปที่ตู้กดน้ำ รอ ${FILL_TIME} วิ ได้โคล่าเต็มแก้ว</p>
-      <p>4) ลาก<b>เบอร์เกอร์บนถาด / กล่องเฟรนฟราย / แก้วโคล่า</b>ไปวางที่<b>ช่องหน้าต่าง</b>เพื่อเสิร์ฟลูกค้า · ลูกค้ามาใหม่ทุก ${CUSTOMER_INTERVAL >= 60 ? Math.round(CUSTOMER_INTERVAL / 60) + ' นาที' : CUSTOMER_INTERVAL + ' วินาที'} หรือทันทีที่เสิร์ฟลูกค้าเสร็จ · บางทีก็มาไวกว่านั้น · <b>เสิร์ฟเบอร์เกอร์ผิด ลูกค้าจะโกรธเดินหนีเลย</b></p>
+      <p>1) ลูกค้าจะยื่น<b>ป้ายออเดอร์เป็นโจทย์ log</b> → <b>แตะป้าย</b> แล้วกดตอบด้วยแป้นตัวเลข ตอบถูกจึงจะเห็นออเดอร์ที่ต้องทำ (ตอบผิดลูกค้าจะใจร้อนขึ้น −5 วินาที)</p>
+      <p>2) ดูออเดอร์ที่ลูกค้าสั่ง แล้ว<b>ลากวัตถุดิบจากใต้โต๊ะขึ้นมาเรียงบนถาด</b>ให้ตรง (แตะก็ใส่ได้)</p>
+      <p>3) <b>เฟรนฟราย (ขวา):</b> กดค้างกองเฟรนฟราย แล้วลากไปใส่กล่องเปล่า</p>
+      <p>4) <b>โคล่า (ซ้าย):</b> ลากแก้วเปล่าไปที่ตู้กดน้ำ รอ ${FILL_TIME} วิ ได้โคล่าเต็มแก้ว</p>
+      <p>5) ลาก<b>เบอร์เกอร์บนถาด / กล่องเฟรนฟราย / แก้วโคล่า</b>ไปวางที่<b>ช่องหน้าต่าง</b>เพื่อเสิร์ฟลูกค้า · ลูกค้ามาใหม่ทุก ${CUSTOMER_INTERVAL >= 60 ? Math.round(CUSTOMER_INTERVAL / 60) + ' นาที' : CUSTOMER_INTERVAL + ' วินาที'} หรือทันทีที่เสิร์ฟลูกค้าเสร็จ · บางทีก็มาไวกว่านั้น · <b>เสิร์ฟเบอร์เกอร์ผิด ลูกค้าจะโกรธเดินหนีเลย</b></p>
       <button type="button" id="bgStartBtn">เริ่มเปิดร้าน 🍔</button>
     </div></div>
   </div>`);
@@ -4765,6 +4954,81 @@ window.closeConicScreen = closeConic;
     clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1900);
   }
 
+  /* ---------- 📋 โจทย์ log บนป้ายออเดอร์ (ง่าย ๆ ตอบเป็นจำนวนเต็ม 0–99) ----------
+     9 แบบ = 9 สมบัติของ log · สุ่มแบบถุง (ออกครบทั้ง 9 แบบก่อนค่อยวนซ้ำ) · chk = ค่าที่คำนวณด้วย Math.log ไว้ตรวจโจทย์ */
+  const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const pk = a => a[Math.floor(Math.random() * a.length)];
+  const pickN = (a, n) => a.slice().sort(() => Math.random() - .5).slice(0, n);
+  const SUBD = '₀₁₂₃₄₅₆₇₈₉', SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  const subD = n => String(n).replace(/\d/g, d => SUBD[d]);
+  const supD = n => String(n).replace(/\d/g, d => SUPD[d]);
+  const O = x => (typeof x === 'object' ? x : { t: String(x), p: String(x) });          // t = LaTeX, p = ข้อความสำรอง (ถ้าโหลด KaTeX ไม่ได้)
+  const mk = (...a) => ({ t: a.map(x => O(x).t).join(''), p: a.map(x => O(x).p).join('') });
+  const lg = (b, x, n) => ({ t: `\\log_{${b}} ${x}${n ? `^{${n}}` : ''}`, p: `log${subD(b)} ${x}${n ? supD(n) : ''}` });
+  const fr = (n, d) => ({ t: `\\dfrac{${O(n).t}}{${O(d).t}}`, p: `${O(n).p} / ${O(d).p}` });
+  const ADD = { t: ' + ', p: ' + ' }, MINUS = { t: ' - ', p: ' − ' }, DOT = { t: ' \\cdot ', p: ' · ' };
+  const ln = (b, x) => Math.log(x) / Math.log(b);
+  const PROD = [[2,4,8,5],[2,2,16,5],[2,8,16,7],[3,9,27,5],[3,3,27,4],[3,9,9,4],[5,5,25,3],[5,25,25,4],[6,4,9,2],[6,2,18,2],[6,3,12,2],[6,12,18,3],
+    [10,4,25,2],[10,2,50,2],[10,5,20,2],[10,8,125,3],[10,20,50,3],[10,25,40,3],[12,4,36,2],[12,9,16,2],[15,9,25,2],[15,5,45,2],[15,3,75,2]];   // [ฐาน, M, N, ผลลัพธ์] โดย M·N = ฐาน^ผลลัพธ์
+  const RECIP = [[2,2],[2,3],[2,4],[2,5],[3,2],[3,3],[3,4],[5,2],[5,3]];                                                                   // [a, n] → 1 / log_{aⁿ} a = n
+  const LOGQ = [
+    // 1) log_a 1 = 0
+    () => { const [a, b] = pickN([5, 7, 9, 11, 13, 17], 2), k = ri(2, 9);
+      return { ...mk(lg(a, 1), ADD, lg(b, 1), ADD, k), ans: k, chk: ln(a, 1) + ln(b, 1) + k }; },
+    // 2) log_a a = 1  (คำตอบ = จำนวนพจน์)
+    () => { const n = ri(2, 3), bs = pickN([3, 5, 7, 9, 11, 13], n), parts = [];
+      bs.forEach((b, i) => { if (i) parts.push(ADD); parts.push(lg(b, b)); });
+      return { ...mk(...parts), ans: n, chk: bs.reduce((s, b) => s + ln(b, b), 0) }; },
+    // 3) log_a M + log_a N = log_a MN
+    () => { const [a, m, n, r] = pk(PROD), [x, y] = Math.random() < .5 ? [m, n] : [n, m];
+      return { ...mk(lg(a, x), ADD, lg(a, y)), ans: r, chk: ln(a, x) + ln(a, y) }; },
+    // 4) log_a M − log_a N = log_a (M/N)
+    () => { let a, k, N, M;
+      do { a = pk([2, 3, 5, 6, 10]); k = ri(2, 4); N = pk([2, 3, 5, 7]); M = N * Math.pow(a, k); } while (M > 1500 || N === a);
+      return { ...mk(lg(a, M), MINUS, lg(a, N)), ans: k, chk: ln(a, M) - ln(a, N) }; },
+    // 5) log_a Mⁿ = n·log_a M
+    () => { const a = pk([2, 3, 5]), m = ri(2, 3), n = ri(2, 4), M = Math.pow(a, m);
+      return { ...mk(lg(a, M, n)), ans: n * m, chk: ln(a, Math.pow(M, n)) }; },
+    // 6) log_a M = log_c M / log_c a  (เปลี่ยนฐาน)
+    () => { let a, n, c;
+      do { a = pk([2, 3, 4, 5, 6, 7]); n = ri(2, 5); c = pk([3, 5, 7, 10]); } while (Math.pow(a, n) > 1000 || c === a);
+      const X = Math.pow(a, n);
+      return { ...mk(fr(mk(lg(c, X)), mk(lg(c, a)))), ans: n, chk: ln(c, X) / ln(c, a) }; },
+    // 7) log_a b = 1 / log_b a
+    () => { const [a, n] = pk(RECIP), B = Math.pow(a, n);
+      return { ...mk(fr(1, lg(B, a))), ans: n, chk: 1 / ln(B, a) }; },
+    // 8) log_a b · log_b c = log_a c
+    () => { const a = pk([2, 3, 5]), n = ri(2, 4), C = Math.pow(a, n), b = pk([3, 5, 6, 7, 10, 11].filter(v => v !== a));
+      return { ...mk(lg(a, b), DOT, lg(b, C)), ans: n, chk: ln(a, b) * ln(b, C) }; },
+    // 9) a^(log_a M) = M
+    () => { const a = pk([2, 3, 5, 7, 10]), M = pk([2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 15, 20]), k = Math.random() < .4 ? ri(1, 9) : 0;
+      const e = { t: `${a}^{\\log_{${a}} ${M}}`, p: `${a}^(log${subD(a)} ${M})` };
+      return { ...(k ? mk(e, ADD, k) : mk(e)), ans: M + k, chk: Math.pow(a, ln(a, M)) + k }; }
+  ];
+  function nextLog() {
+    if (!G.logBag.length) {
+      G.logBag = [0, 1, 2, 3, 4, 5, 6, 7, 8].sort(() => Math.random() - .5);
+      if (G.logBag[G.logBag.length - 1] === G.logLast) G.logBag.unshift(G.logBag.pop());   // ขึ้นถุงใหม่แล้วอย่าให้แบบเดิมออกซ้ำติดกัน
+    }
+    const i = G.logBag.pop(); G.logLast = i;
+    return LOGQ[i]();
+  }
+  const LOG_PROPS = [   // ใช้ในกล่อง "📘 สมบัติของ log" (เรียงตามแบบโจทย์ 1–9)
+    ['\\log_a 1 = 0', 'log_a 1 = 0'],
+    ['\\log_a a = 1', 'log_a a = 1'],
+    ['\\log_a MN = \\log_a M + \\log_a N', 'log_a MN = log_a M + log_a N'],
+    ['\\log_a \\dfrac{M}{N} = \\log_a M - \\log_a N', 'log_a (M/N) = log_a M − log_a N'],
+    ['\\log_a M^n = n\\log_a M', 'log_a Mⁿ = n·log_a M'],
+    ['\\log_a M = \\dfrac{\\log_c M}{\\log_c a}', 'log_a M = log_c M / log_c a'],
+    ['\\log_a b = \\dfrac{1}{\\log_b a}', 'log_a b = 1 / log_b a'],
+    ['\\log_a b \\cdot \\log_b c = \\log_a c', 'log_a b · log_b c = log_a c'],
+    ['a^{\\log_a M} = M', 'a^(log_a M) = M']
+  ];
+  const texInto = (el, o) => {   // แสดงโจทย์ + " = ?" เป็น LaTeX (ถ้า KaTeX ไม่พร้อมจะแสดงข้อความสำรองแทน)
+    if (!el) return;
+    if (window.mgTex) window.mgTex(el, o.t + ' = ?', o.p + ' = ?'); else el.textContent = o.p + ' = ?';
+  };
+
   /* ---------- ออเดอร์ / ลูกค้า ---------- */
   function mkOrder() {
     const pool = ['lettuce', 'cheese', 'onion', 'tomato'];
@@ -4785,6 +5049,7 @@ window.closeConicScreen = closeConic;
       const sig = o.layers.join() + o.fries + o.cola;
       if (sig !== G.lastSig) { G.lastSig = sig; break; }
     }
+    o.log = nextLog();   // ป้ายออเดอร์ = โจทย์ log
     return o;
   }
   // หารูปลูกค้าทั้งหมดที่มีจริง (customer_1.png ... customer_N.png) ครั้งเดียวแล้วจำไว้
@@ -4805,7 +5070,7 @@ window.closeConicScreen = closeConic;
   }
   function resetNext() { G.spawnIn = CUSTOMER_INTERVAL; G.rushRolled = false; }   // เริ่มนับรอบใหม่ (ยังไม่ได้สุ่มมาเร็ว)
   function spawn() {
-    const c = { state: 'walk', served: {}, order: mkOrder(), pat: PATIENCE, av: pickAvatar() };
+    const c = { state: 'walk', served: {}, order: mkOrder(), pat: PATIENCE, av: pickAvatar(), solved: false };
     const el = document.createElement('div');
     el.className = 'bg-cust walk'; el.style.left = '-30%';
     el.innerHTML = `<img src="${IMG}customer_${c.av}.png" alt="" draggable="false">`;
@@ -4831,6 +5096,15 @@ window.closeConicScreen = closeConic;
     const b = $('bgBubble');
     if (!c || G.custs[0] !== c || c.state !== 'wait') { b.style.display = 'none'; return; }
     const o = c.order;
+    if (!c.solved) {                              // ยังไม่ได้ตอบโจทย์ → แสดงเป็นป้ายออเดอร์ (แตะเพื่อขยาย)
+      b.className = 'bg-bub tk';
+      b.innerHTML = `<div class="bg-pat"><i id="bgPatI"></i></div><div class="bg-tk"><div class="bg-tk-h">📋 ออเดอร์</div><div class="bg-tk-q"><span id="bgTkQ"></span></div><div class="bg-tk-go">👆 แตะเพื่อตอบโจทย์</div></div>`;
+      texInto($('bgTkQ'), o.log);
+      b.style.display = 'block';
+      updatePatience(c);
+      return;
+    }
+    b.className = 'bg-bub';
     b.innerHTML = `<div class="bg-pat"><i id="bgPatI"></i></div><div class="bg-bub-row">
       <div class="bg-mini ${c.served.burger ? 'ok' : ''}"><div class="bg-stack" id="bgMini"></div></div>
       <div class="bg-sides">${o.fries ? `<span class="${c.served.fries ? 'ok' : ''}"><img src="${IMG}fries_box_full.png" alt=""></span>` : ''}${o.cola ? `<span class="${c.served.cola ? 'ok' : ''}"><img src="${IMG}cola_full.png" alt=""></span>` : ''}</div></div>`;
@@ -4839,9 +5113,12 @@ window.closeConicScreen = closeConic;
     updatePatience(c);
   }
   function updatePatience(c) {
-    const i = $('bgPatI'); if (!i) return;
-    const p = Math.max(0, c.pat / PATIENCE); i.style.width = (p * 100) + '%';
-    i.style.background = p > .5 ? '#4bbf73' : p > .25 ? '#f4b63c' : '#e74f66';
+    const p = Math.max(0, c.pat / PATIENCE);
+    [$('bgPatI'), $('bgLogPatI')].forEach(i => {
+      if (!i) return;
+      i.style.width = (p * 100) + '%';
+      i.style.background = p > .5 ? '#4bbf73' : p > .25 ? '#f4b63c' : '#e74f66';
+    });
   }
   function renderInfo() {
     if (!G) return;
@@ -4850,6 +5127,7 @@ window.closeConicScreen = closeConic;
   }
   function leave(c, happy) {
     G.custs = G.custs.filter(x => x !== c); c.state = 'leave';
+    if (G.logCust === c) closeLog();
     clearTimeout(c.arr);
     $('bgBubble').style.display = 'none';
     c.el.classList.add('walk'); c.el.classList.remove('q'); c.el.style.left = '112%';
@@ -4857,6 +5135,53 @@ window.closeConicScreen = closeConic;
     setTimeout(() => c.el.remove(), WALK_MS + 300);
     layout();
   }
+
+  /* ---------- 📋 ป้ายออเดอร์ → แตะแล้วขยายเป็นโจทย์ + แป้นตัวเลข → ตอบถูกจึงเห็นออเดอร์เบอร์เกอร์ ---------- */
+  const LOG_WRONG_PENALTY = 5;      // ตอบผิด ความอดทนของลูกค้าลดลงกี่วินาที (กันการเดาสุ่ม)
+  $('bgLogHelp').innerHTML = LOG_PROPS.map((_, i) => `<div class="bg-lf"><b>${i + 1}.</b> <span data-lf="${i}"></span></div>`).join('')
+    + '<div class="bg-lf" style="border:0;font-size:11px;opacity:.8">เมื่อ a, b, c &gt; 0 และไม่เท่ากับ 1 · M, N &gt; 0</div>';
+  LOG_PROPS.forEach(([t, p], i) => { const el = $('bgLogHelp').querySelector(`[data-lf="${i}"]`); if (window.mgTex) window.mgTex(el, t, p); else el.textContent = p; });
+
+  function openLog(c) {
+    if (!G || !G.running || !c || c !== G.custs[0] || c.state !== 'wait' || c.solved) return;
+    G.logCust = c; G.logIn = '';
+    $('bgLogAns').innerHTML = '&nbsp;';
+    $('bgLogMsg').textContent = ''; $('bgLogMsg').className = 'bg-log-msg';
+    texInto($('bgLogQ'), c.order.log);
+    updatePatience(c);
+    $('bgLog').style.display = 'flex';
+  }
+  function closeLog() { if (G) G.logCust = null; $('bgLog').style.display = 'none'; }
+  function logShow() { $('bgLogAns').textContent = G.logIn || '\u00a0'; }
+  function logPress(d) { if (!G.logCust || G.logIn.length >= 3) return; G.logIn += d; logShow(); }
+  function logBack() { if (!G.logCust) return; G.logIn = G.logIn.slice(0, -1); logShow(); }
+  function logSubmit() {
+    const c = G.logCust; if (!c || G.logIn === '') return;
+    if (parseInt(G.logIn, 10) === c.order.log.ans) {
+      c.solved = true; closeLog(); showBubble(c);
+      toast('✅ ถูกต้อง! รับออเดอร์แล้ว ดูสิ่งที่ลูกค้าสั่งได้เลย');
+    } else {
+      c.pat -= LOG_WRONG_PENALTY; updatePatience(c);
+      G.logIn = ''; logShow();
+      const m = $('bgLogMsg'); m.textContent = `❌ ยังไม่ถูก ลองคิดใหม่อีกครั้ง (ลูกค้าใจร้อนขึ้น −${LOG_WRONG_PENALTY} วิ)`; m.className = 'bg-log-msg bad';
+      const card = $('bgLogCard'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+    }
+  }
+  $('bgBubble').addEventListener('click', e => { if (e.target.closest('.bg-tk')) openLog(G && G.custs[0]); });
+  $('bgLogX').addEventListener('click', closeLog);
+  $('bgLog').addEventListener('click', e => { if (e.target === $('bgLog')) closeLog(); });   // แตะพื้นหลังมืดเพื่อพับกลับ
+  $('bgLogKeys').addEventListener('click', e => {
+    const b = e.target.closest('[data-k]'); if (!b || !G) return;
+    const k = b.dataset.k;
+    if (k === 'back') logBack(); else if (k === 'ok') logSubmit(); else logPress(k);
+  });
+  document.addEventListener('keydown', e => {
+    if (!G || !G.logCust || screen.style.display !== 'flex') return;
+    if (e.key >= '0' && e.key <= '9') logPress(e.key);
+    else if (e.key === 'Backspace') { e.preventDefault(); logBack(); }
+    else if (e.key === 'Enter') logSubmit();
+    else if (e.key === 'Escape') closeLog();
+  });
 
   /* ---------- เสิร์ฟ (ลากไปวางที่ช่องหน้าต่าง) ---------- */
   function reject(c, msg) {
@@ -4867,6 +5192,7 @@ window.closeConicScreen = closeConic;
   function serve(kind) {
     const c = G.custs[0];
     if (!c || c.state !== 'wait') return reject(null, 'ยังไม่มีลูกค้ารออยู่ที่หน้าต่าง 🕐');
+    if (!c.solved) return reject(c, 'แตะป้ายออเดอร์ ตอบโจทย์ log ก่อนนะ 📋');
     const o = c.order;
     if (kind === 'burger') {
       if (c.served.burger) return reject(c, 'ส่งเบอร์เกอร์ไปแล้วนะ');
@@ -5021,8 +5347,8 @@ window.closeConicScreen = closeConic;
   }
   function resetState() {
     if (G) { clearInterval(G.loop); clearTimeout(G.dt); G.custs.forEach(c => { clearTimeout(c.arr); c.el.remove(); }); }
-    G = { running: false, layers: [], box: 'empty', disp: 'idle', custs: [], spawnIn: CUSTOMER_INTERVAL, rushRolled: true, served: 0, missed: 0, earn: 0, lastSig: '', lastAv: 0, loop: 0, dt: 0 };
-    $('bgCusts').innerHTML = ''; $('bgBubble').style.display = 'none';
+    G = { running: false, layers: [], box: 'empty', disp: 'idle', custs: [], spawnIn: CUSTOMER_INTERVAL, rushRolled: true, served: 0, missed: 0, earn: 0, lastSig: '', lastAv: 0, loop: 0, dt: 0, logCust: null, logIn: '', logBag: [], logLast: -1 };
+    $('bgCusts').innerHTML = ''; $('bgBubble').style.display = 'none'; closeLog();
     $('bgEarn').textContent = '+0';
     renderPlate(); renderBox(); renderDisp(); renderInfo();
   }
