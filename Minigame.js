@@ -4682,6 +4682,19 @@ window.closeConicScreen = closeConic;
   const TALL_CHANCE = .3;         // โอกาสที่ลูกค้าจะสั่งเบอร์เกอร์สูง (9–11 ชั้น)
   const RUSH_AFTER = 20;          // รอไปแล้วกี่วินาที ถึงจะสุ่มว่าลูกค้าคนถัดไปจะมาเลยไหม (สุ่มครั้งเดียวต่อรอบ)
   const RUSH_CHANCE = .2;         // โอกาสที่ลูกค้าคนถัดไปจะมาเลยตอนสุ่ม
+  const LOG_WRONG_PENALTY = 5;      // ตอบโจทย์ log ผิด ความอดทนของลูกค้าที่รออยู่ลดลงกี่วินาที (กันการเดาสุ่ม)
+  const STOCK_MIN = 10, STOCK_MAX = 20;   // วัตถุดิบเริ่มต้นแต่ละอย่าง (สุ่มทุกครั้งที่เข้าเกม)
+  const REFILL_MIN = 3, REFILL_MAX = 9;   // ตอบโจทย์ log ถูก 1 ครั้ง → วัตถุดิบแต่ละอย่างได้เพิ่มแบบสุ่มในช่วงนี้
+  const STOCK_CAP = 40;                   // เก็บของได้สูงสุดอย่างละกี่ชิ้น
+  const TWO_BURGER_CHANCE = .25;          // โอกาสที่ลูกค้าจะสั่งเบอร์เกอร์ 2 ชิ้น
+  const LEVEL_ORDERS = [20, 30];          // เสิร์ฟครบกี่ออเดอร์ถึงขึ้นระดับถัดไป (สุ่มในช่วงนี้)
+  // ระดับความวุ่นวาย: coin/xp = ตัวคูณรางวัล · drain = ความอดทนลูกค้าลดเร็วขึ้นกี่เท่า · interval = เวลารอลูกค้าคนใหม่ (คูณกับ CUSTOMER_INTERVAL)
+  // ออกจากเกมแล้วเข้าใหม่ = กลับมาเป็น "ปกติ" (ได้เงินน้อยสุด) จึงไม่คุ้มที่จะออกมาเพื่อรีของ
+  const LEVELS = [
+    { name: 'ปกติ',              icon: '🟢', coin: 1,  xp: 1,  drain: 1,   interval: 1 },
+    { name: 'คนพลุกพล่าน',       icon: '🟠', coin: 7,  xp: 5,  drain: 1.7, interval: .7 },
+    { name: 'ชั่วโมงเร่งด่วน!',  icon: '🔥', coin: 35, xp: 20, drain: 2.6, interval: .5 }   // ออเดอร์เล็กสุด = 1,000+ เหรียญ
+  ];
   const CUSTOMER_MAX_PROBE = 40;  // ใส่รูป Burger/customer_1.png ... customer_40.png กี่รูปก็ได้ (เว้นเลขได้) ระบบหาเองแล้วสุ่ม
   const POS = [30, 17, 5];        // ตำแหน่ง (% ความกว้างฉาก) คนหน้าเคาน์เตอร์ / คนที่ต่อคิว
   const WALK_MS = 2000;
@@ -4839,6 +4852,36 @@ window.closeConicScreen = closeConic;
   .bg-lf{padding:3px 0;border-bottom:1px dashed #ead9bd}
   .bg-lf .katex{font-size:1em}
   .bg-intro-card{max-height:100%;overflow-y:auto}
+
+  /* --- วัตถุดิบมีจำนวนจำกัด + ปุ่มเติมของ + ระดับ --- */
+  .bg-ing-b{position:relative}
+  .bg-stk{position:absolute;top:-7px;right:-6px;min-width:24px;height:22px;padding:0 6px;border-radius:11px;background:#3f9463;color:#fff;font:700 13px/22px 'Baloo 2',sans-serif;font-style:normal;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.25);pointer-events:none}
+  .bg-ing-b.low .bg-stk{background:#f08a1c}
+  .bg-ing-b.out .bg-stk{background:#8a8a8a}
+  .bg-ing-b.out{opacity:.5;filter:grayscale(.8);cursor:not-allowed}
+  .bg-log-rew{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 6px;margin:0 0 8px;padding:5px 6px;background:#eaf7ee;border:2px solid #b9e0c6;border-radius:12px}
+  .bg-log-rew-t{width:100%;text-align:center;font-size:10px;font-weight:600;color:#2d6b47}
+  .bg-rw{position:relative;display:flex;align-items:center;gap:1px;padding:1px 5px 1px 2px;background:#fff;border-radius:9px;box-shadow:0 1px 0 #cfe6d6}
+  .bg-rw img{width:24px;height:20px;object-fit:contain}
+  .bg-rw b{font:800 12px 'Baloo 2',sans-serif;color:#2d9e5a}
+  .bg-rw.zero b{color:#999}
+  .bg-plus{position:absolute;left:50%;top:6px;transform:translateX(-50%);z-index:6;font:800 16px 'Baloo 2',sans-serif;color:#2d9e5a;text-shadow:0 1px 0 #fff,0 0 4px #fff;pointer-events:none;animation:bgPlus 1.1s ease-out forwards}
+  @keyframes bgPlus{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-26px)}}
+  .bg-under-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .bg-under-head .bg-under-title{text-align:left;flex:1}
+  .bg-refill{flex:none;border:none;border-radius:14px;padding:7px 13px;font-family:inherit;font-size:13px;font-weight:700;color:#fff;background:#3f9463;box-shadow:0 3px 0 #2d6b47;cursor:pointer;touch-action:manipulation}
+  .bg-refill:active{transform:translateY(2px);box-shadow:0 1px 0 #2d6b47}
+  .bg-refill.need{background:#e74f66;box-shadow:0 3px 0 #a8283c;animation:bgPulse .6s ease-in-out infinite alternate}
+  .bg-bub.two{left:47%;width:49%}
+  .bg-bub.two .bg-mini{width:46px}
+  .bg-lvl{position:absolute;left:6px;top:28px;z-index:22;font-size:11px;font-weight:600;color:#fff;padding:2px 10px;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.35);white-space:nowrap;background:#3f9463}
+  .bg-lvl.lv1{background:#e8821a}
+  .bg-lvl.lv2{background:#d62f45;animation:bgPulse .5s ease-in-out infinite alternate}
+  .bg-lvann{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%) scale(.6);z-index:380;opacity:0;pointer-events:none;text-align:center;color:#fff;font-size:26px;font-weight:700;
+    text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 14px rgba(255,120,40,.9);width:90%}
+  .bg-lvann small{display:block;font-size:13px;font-weight:600;margin-top:4px}
+  .bg-lvann.show{animation:bgAnn 2.4s ease-out forwards}
+  @keyframes bgAnn{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}25%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
   @keyframes bgPop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
   `;
   const stEl = document.createElement('style'); stEl.textContent = css; document.head.appendChild(stEl);
@@ -4877,12 +4920,13 @@ window.closeConicScreen = closeConic;
       </div>
       <div class="bg-bub" id="bgBubble"></div>
       <div class="bg-info" id="bgInfo"></div>
+      <div class="bg-lvl" id="bgLevel"></div>
       <div class="bg-toast" id="bgToast"></div>
     </div>
 
     <!-- ใต้โต๊ะ: วัตถุดิบแนวนอน -->
     <div class="bg-under">
-      <div class="bg-under-title">🧺 วัตถุดิบใต้โต๊ะ · ลากขึ้นไปวางบนถาด (แตะก็ใส่ได้)</div>
+      <div class="bg-under-head"><div class="bg-under-title">🧺 วัตถุดิบใต้โต๊ะ · ลากขึ้นไปวางบนถาด (แตะก็ใส่ได้)</div><button type="button" class="bg-refill" id="bgRefillBtn">📦 เติมของ</button></div>
       <div class="bg-ing" id="bgIng"></div>
     </div>
 
@@ -4890,10 +4934,11 @@ window.closeConicScreen = closeConic;
     <div class="bg-log" id="bgLog">
       <div class="bg-log-card" id="bgLogCard">
         <button class="bg-log-x" id="bgLogX" type="button" aria-label="ปิด">✕</button>
-        <div class="bg-log-h">📋 ออเดอร์ของลูกค้า</div>
-        <div class="bg-pat"><i id="bgLogPatI"></i></div>
-        <div class="bg-log-sub">หาค่าของ log ให้ถูก เพื่อรับออเดอร์</div>
+        <div class="bg-log-h">📦 เติมของ</div>
+        <div class="bg-pat" id="bgLogPat"><i id="bgLogPatI"></i></div>
+        <div class="bg-log-sub">ตอบโจทย์ log ให้ถูกเพื่อรับวัตถุดิบเพิ่ม · กด ✕ เพื่อกลับไปทำออเดอร์ได้</div>
         <div class="bg-log-q"><span id="bgLogQ"></span></div>
+        <div class="bg-log-rew" id="bgLogRew"></div>
         <div class="bg-log-ans" id="bgLogAns">&nbsp;</div>
         <div class="bg-log-msg" id="bgLogMsg"></div>
         <div class="bg-log-keys" id="bgLogKeys">
@@ -4906,13 +4951,15 @@ window.closeConicScreen = closeConic;
       </div>
     </div>
 
+    <div class="bg-lvann" id="bgLvAnn"></div>
+
     <div class="bg-intro" id="bgIntro"><div class="bg-intro-card">
       <h3>🍔 เปิดร้านเบอร์เกอร์!</h3>
-      <p>1) ลูกค้าจะยื่น<b>ป้ายออเดอร์เป็นโจทย์ log</b> → <b>แตะป้าย</b> แล้วกดตอบด้วยแป้นตัวเลข ตอบถูกจึงจะเห็นออเดอร์ที่ต้องทำ (ตอบผิดลูกค้าจะใจร้อนขึ้น −5 วินาที)</p>
-      <p>2) ดูออเดอร์ที่ลูกค้าสั่ง แล้ว<b>ลากวัตถุดิบจากใต้โต๊ะขึ้นมาเรียงบนถาด</b>ให้ตรง (แตะก็ใส่ได้)</p>
-      <p>3) <b>เฟรนฟราย (ขวา):</b> กดค้างกองเฟรนฟราย แล้วลากไปใส่กล่องเปล่า</p>
-      <p>4) <b>โคล่า (ซ้าย):</b> ลากแก้วเปล่าไปที่ตู้กดน้ำ รอ ${FILL_TIME} วิ ได้โคล่าเต็มแก้ว</p>
-      <p>5) ลาก<b>เบอร์เกอร์บนถาด / กล่องเฟรนฟราย / แก้วโคล่า</b>ไปวางที่<b>ช่องหน้าต่าง</b>เพื่อเสิร์ฟลูกค้า · ลูกค้ามาใหม่ทุก ${CUSTOMER_INTERVAL >= 60 ? Math.round(CUSTOMER_INTERVAL / 60) + ' นาที' : CUSTOMER_INTERVAL + ' วินาที'} หรือทันทีที่เสิร์ฟลูกค้าเสร็จ · บางทีก็มาไวกว่านั้น · <b>เสิร์ฟเบอร์เกอร์ผิด ลูกค้าจะโกรธเดินหนีเลย</b></p>
+      <p>1) เข้าเกมมาจะได้<b>วัตถุดิบสุ่ม ${STOCK_MIN}–${STOCK_MAX} ชิ้นต่ออย่าง</b> (ดูตัวเลขบนปุ่มใต้โต๊ะ) · <b>ลูกค้าบางคนสั่งเบอร์เกอร์ 2 ชิ้น</b> ดูออเดอร์ในบับเบิลแล้ว<b>ลากวัตถุดิบขึ้นมาเรียงบนถาด</b>ให้ตรง (แตะก็ใส่ได้)</p>
+      <p>2) <b>เฟรนฟราย (ขวา):</b> กดค้างกองเฟรนฟราย แล้วลากไปใส่กล่องเปล่า · <b>โคล่า (ซ้าย):</b> ลากแก้วเปล่าไปที่ตู้กดน้ำ รอ ${FILL_TIME} วิ ได้โคล่าเต็มแก้ว</p>
+      <p>3) ลาก<b>เบอร์เกอร์บนถาด / กล่องเฟรนฟราย / แก้วโคล่า</b>ไปวางที่<b>ช่องหน้าต่าง</b>เพื่อเสิร์ฟ · <b>เสิร์ฟเบอร์เกอร์ผิด ลูกค้าจะโกรธเดินหนีเลย</b></p>
+      <p>4) <b>ของหมด?</b> กดปุ่ม <b>📦 เติมของ</b> แล้วตอบโจทย์ log ถูก จะได้วัตถุดิบเพิ่มแบบสุ่ม (ปิดด้วย ✕ เพื่อกลับไปทำออเดอร์ได้ โจทย์เดิมจะรอจนกว่าจะตอบถูก · ตอบผิดลูกค้าใจร้อนขึ้น −${LOG_WRONG_PENALTY} วิ)</p>
+      <p>5) ทำออเดอร์ไปเรื่อย ๆ ร้านจะวุ่นขึ้นทุก ${LEVEL_ORDERS[0]}–${LEVEL_ORDERS[1]} ออเดอร์: 🟢 ปกติ → 🟠 คนพลุกพล่าน → 🔥 ชั่วโมงเร่งด่วน! ได้<b>เงิน/XP มากขึ้น</b>แต่<b>ลูกค้าใจร้อนเร็วขึ้น</b> · ⚠️ ถ้าออกจากเกมแล้วเข้าใหม่ ระดับและของจะรีเซ็ต กลับเป็น "ปกติ"</p>
       <button type="button" id="bgStartBtn">เริ่มเปิดร้าน 🍔</button>
     </div></div>
   </div>`);
@@ -4944,7 +4991,7 @@ window.closeConicScreen = closeConic;
 
   /* ---------- วัตถุดิบ ---------- */
   $('bgIng').innerHTML = ING_ORDER.map(id =>
-    `<button class="bg-ing-b" type="button" data-drag="ing:${id}"><img src="${IMG}${LAYERS[id].img}.png" alt=""><span>${LAYERS[id].name}</span></button>`).join('')
+    `<button class="bg-ing-b" type="button" data-drag="ing:${id}"><img src="${IMG}${LAYERS[id].img}.png" alt=""><span>${LAYERS[id].name}</span><em class="bg-stk">0</em></button>`).join('')
     + '<div class="bg-trashcell"><div class="bg-trash" data-drop="trash">🗑<b>ทิ้ง!</b></div></div>';
 
   /* ---------- ข้อความ ---------- */
@@ -5030,26 +5077,29 @@ window.closeConicScreen = closeConic;
   };
 
   /* ---------- ออเดอร์ / ลูกค้า ---------- */
-  function mkOrder() {
+  function mkBurgerLayers() {
     const pool = ['lettuce', 'cheese', 'onion', 'tomato'];
+    const shuffle = a => a.sort(() => Math.random() - .5);
+    const mid = ['patty'];
+    if (Math.random() < TALL_CHANCE) {            // เบอร์เกอร์สูง: รวม 9–11 ชั้น (เนื้อ 2–3 แผ่น + ผักหลายชั้น)
+      const total = 9 + Math.floor(Math.random() * 3), np = 2 + Math.floor(Math.random() * 2);
+      mid.length = 0;
+      for (let i = 0; i < np; i++) mid.push('patty');
+      mid.push(...shuffle(pool.concat(pool)).slice(0, total - 2 - np));
+    } else {
+      if (Math.random() < .25) mid.push('patty');
+      mid.push(...shuffle(pool.slice()).slice(0, Math.floor(Math.random() * 4)));
+    }
+    return ['bunB', ...shuffle(mid), 'bunT'];
+  }
+  function mkOrder() {
+    const n = Math.random() < TWO_BURGER_CHANCE ? 2 : 1;   // บางคนสั่งเบอร์เกอร์ 2 ชิ้น (แต่ละชิ้นกี่ชั้นก็ได้)
     let o;
-    for (let n = 0; n < 30; n++) {
-      const shuffle = a => a.sort(() => Math.random() - .5);
-      const mid = ['patty'];
-      if (Math.random() < TALL_CHANCE) {            // ออเดอร์เบอร์เกอร์สูง: รวม 9–11 ชั้น (เนื้อ 2–3 แผ่น + ผักหลายชั้น)
-        const total = 9 + Math.floor(Math.random() * 3), np = 2 + Math.floor(Math.random() * 2);
-        mid.length = 0;
-        for (let i = 0; i < np; i++) mid.push('patty');
-        mid.push(...shuffle(pool.concat(pool)).slice(0, total - 2 - np));
-      } else {
-        if (Math.random() < .25) mid.push('patty');
-        mid.push(...shuffle(pool.slice()).slice(0, Math.floor(Math.random() * 4)));
-      }
-      o = { layers: ['bunB', ...shuffle(mid), 'bunT'], fries: Math.random() < .55, cola: Math.random() < .55 };
-      const sig = o.layers.join() + o.fries + o.cola;
+    for (let t = 0; t < 30; t++) {
+      o = { burgers: Array.from({ length: n }, mkBurgerLayers), fries: Math.random() < .55, cola: Math.random() < .55 };
+      const sig = o.burgers.map(b => b.join()).join('|') + o.fries + o.cola;
       if (sig !== G.lastSig) { G.lastSig = sig; break; }
     }
-    o.log = nextLog();   // ป้ายออเดอร์ = โจทย์ log
     return o;
   }
   // หารูปลูกค้าทั้งหมดที่มีจริง (customer_1.png ... customer_N.png) ครั้งเดียวแล้วจำไว้
@@ -5068,9 +5118,9 @@ window.closeConicScreen = closeConic;
     const a = pool[Math.floor(Math.random() * pool.length)];
     G.lastAv = a; return a;
   }
-  function resetNext() { G.spawnIn = CUSTOMER_INTERVAL; G.rushRolled = false; }   // เริ่มนับรอบใหม่ (ยังไม่ได้สุ่มมาเร็ว)
+  function resetNext() { G.spawnFull = Math.round(CUSTOMER_INTERVAL * LEVELS[G.lvl].interval); G.spawnIn = G.spawnFull; G.rushRolled = false; }   // เริ่มนับรอบใหม่ (ยังไม่ได้สุ่มมาเร็ว)
   function spawn() {
-    const c = { state: 'walk', served: {}, order: mkOrder(), pat: PATIENCE, av: pickAvatar(), solved: false };
+    const c = { state: 'walk', served: { burger: [] }, order: mkOrder(), pat: PATIENCE, av: pickAvatar() };
     const el = document.createElement('div');
     el.className = 'bg-cust walk'; el.style.left = '-30%';
     el.innerHTML = `<img src="${IMG}customer_${c.av}.png" alt="" draggable="false">`;
@@ -5095,20 +5145,12 @@ window.closeConicScreen = closeConic;
   function showBubble(c) {
     const b = $('bgBubble');
     if (!c || G.custs[0] !== c || c.state !== 'wait') { b.style.display = 'none'; return; }
-    const o = c.order;
-    if (!c.solved) {                              // ยังไม่ได้ตอบโจทย์ → แสดงเป็นป้ายออเดอร์ (แตะเพื่อขยาย)
-      b.className = 'bg-bub tk';
-      b.innerHTML = `<div class="bg-pat"><i id="bgPatI"></i></div><div class="bg-tk"><div class="bg-tk-h">📋 ออเดอร์</div><div class="bg-tk-q"><span id="bgTkQ"></span></div><div class="bg-tk-go">👆 แตะเพื่อตอบโจทย์</div></div>`;
-      texInto($('bgTkQ'), o.log);
-      b.style.display = 'block';
-      updatePatience(c);
-      return;
-    }
-    b.className = 'bg-bub';
+    const o = c.order, two = o.burgers.length > 1;
+    b.className = 'bg-bub' + (two ? ' two' : '');
     b.innerHTML = `<div class="bg-pat"><i id="bgPatI"></i></div><div class="bg-bub-row">
-      <div class="bg-mini ${c.served.burger ? 'ok' : ''}"><div class="bg-stack" id="bgMini"></div></div>
+      ${o.burgers.map((_, i) => `<div class="bg-mini ${c.served.burger[i] ? 'ok' : ''}"><div class="bg-stack" id="bgMini${i}"></div></div>`).join('')}
       <div class="bg-sides">${o.fries ? `<span class="${c.served.fries ? 'ok' : ''}"><img src="${IMG}fries_box_full.png" alt=""></span>` : ''}${o.cola ? `<span class="${c.served.cola ? 'ok' : ''}"><img src="${IMG}cola_full.png" alt=""></span>` : ''}</div></div>`;
-    paintStack($('bgMini'), o.layers, .4, 100);
+    o.burgers.forEach((l, i) => paintStack($('bgMini' + i), l, two ? .32 : .4, two ? 84 : 100));
     b.style.display = 'block';
     updatePatience(c);
   }
@@ -5127,7 +5169,6 @@ window.closeConicScreen = closeConic;
   }
   function leave(c, happy) {
     G.custs = G.custs.filter(x => x !== c); c.state = 'leave';
-    if (G.logCust === c) closeLog();
     clearTimeout(c.arr);
     $('bgBubble').style.display = 'none';
     c.el.classList.add('walk'); c.el.classList.remove('q'); c.el.style.left = '112%';
@@ -5137,37 +5178,62 @@ window.closeConicScreen = closeConic;
   }
 
   /* ---------- 📋 ป้ายออเดอร์ → แตะแล้วขยายเป็นโจทย์ + แป้นตัวเลข → ตอบถูกจึงเห็นออเดอร์เบอร์เกอร์ ---------- */
-  const LOG_WRONG_PENALTY = 5;      // ตอบผิด ความอดทนของลูกค้าลดลงกี่วินาที (กันการเดาสุ่ม)
   $('bgLogHelp').innerHTML = LOG_PROPS.map((_, i) => `<div class="bg-lf"><b>${i + 1}.</b> <span data-lf="${i}"></span></div>`).join('')
     + '<div class="bg-lf" style="border:0;font-size:11px;opacity:.8">เมื่อ a, b, c &gt; 0 และไม่เท่ากับ 1 · M, N &gt; 0</div>';
   LOG_PROPS.forEach(([t, p], i) => { const el = $('bgLogHelp').querySelector(`[data-lf="${i}"]`); if (window.mgTex) window.mgTex(el, t, p); else el.textContent = p; });
 
-  function openLog(c) {
-    if (!G || !G.running || !c || c !== G.custs[0] || c.state !== 'wait' || c.solved) return;
-    G.logCust = c; G.logIn = '';
+  /* 📦 ปุ่มเติมของ → โจทย์ log → ตอบถูกได้วัตถุดิบเพิ่ม (โจทย์ค้างไว้จนกว่าจะตอบถูก กันกดปิดแล้วเปิดใหม่เพื่อสุ่มโจทย์ง่าย ๆ) */
+  function openRefill() {
+    if (!G || !G.running) return;
+    if (!G.refillQ) {                                // โจทย์ใหม่ → สุ่มของรางวัลของโจทย์นี้ไว้เลย (โชว์ให้เห็นก่อนตอบ)
+      G.refillQ = nextLog(); G.refillAdd = {};
+      ING_ORDER.forEach(id => { G.refillAdd[id] = ri(REFILL_MIN, REFILL_MAX); });
+    }
+    $('bgLogRew').innerHTML = '<div class="bg-log-rew-t">🎁 ตอบถูกจะได้</div>' + ING_ORDER.map(id => {
+      const n = Math.min(G.refillAdd[id], STOCK_CAP - G.stock[id]);
+      return `<span class="bg-rw ${n > 0 ? '' : 'zero'}"><img src="${IMG}${LAYERS[id].img}.png" alt="${LAYERS[id].name}"><b>+${n}</b></span>`;
+    }).join('');
+    G.logOpen = true; G.logIn = '';
     $('bgLogAns').innerHTML = '&nbsp;';
     $('bgLogMsg').textContent = ''; $('bgLogMsg').className = 'bg-log-msg';
-    texInto($('bgLogQ'), c.order.log);
-    updatePatience(c);
+    texInto($('bgLogQ'), G.refillQ);
+    const c = G.custs[0], waiting = c && c.state === 'wait';
+    $('bgLogPat').style.display = waiting ? '' : 'none';   // โชว์ความอดทนลูกค้า ให้รู้ว่าเวลายังเดินอยู่
+    if (waiting) updatePatience(c);
     $('bgLog').style.display = 'flex';
   }
-  function closeLog() { if (G) G.logCust = null; $('bgLog').style.display = 'none'; }
+  function closeLog() { if (G) G.logOpen = false; $('bgLog').style.display = 'none'; }
   function logShow() { $('bgLogAns').textContent = G.logIn || '\u00a0'; }
-  function logPress(d) { if (!G.logCust || G.logIn.length >= 3) return; G.logIn += d; logShow(); }
-  function logBack() { if (!G.logCust) return; G.logIn = G.logIn.slice(0, -1); logShow(); }
+  function logPress(d) { if (!G.logOpen || G.logIn.length >= 3) return; G.logIn += d; logShow(); }
+  function logBack() { if (!G.logOpen) return; G.logIn = G.logIn.slice(0, -1); logShow(); }
+  function flashPlus(id, n) {
+    const b = $('bgIng').querySelector(`[data-drag="ing:${id}"]`); if (!b || n <= 0) return;
+    const e = document.createElement('div'); e.className = 'bg-plus'; e.textContent = '+' + n; b.appendChild(e);
+    setTimeout(() => e.remove(), 1200);
+  }
+  function doRefill() {
+    let tot = 0;
+    ING_ORDER.forEach(id => {                       // วัตถุดิบแต่ละอย่างได้ไม่เท่ากัน
+      const before = G.stock[id], add = (G.refillAdd && G.refillAdd[id]) || ri(REFILL_MIN, REFILL_MAX);
+      G.stock[id] = Math.min(STOCK_CAP, before + add);
+      const got = G.stock[id] - before; tot += got; flashPlus(id, got);
+    });
+    G.refillAdd = null; renderStock();
+    toast(`📦 เติมของแล้ว! ได้วัตถุดิบรวม +${tot} ชิ้น`);
+  }
   function logSubmit() {
-    const c = G.logCust; if (!c || G.logIn === '') return;
-    if (parseInt(G.logIn, 10) === c.order.log.ans) {
-      c.solved = true; closeLog(); showBubble(c);
-      toast('✅ ถูกต้อง! รับออเดอร์แล้ว ดูสิ่งที่ลูกค้าสั่งได้เลย');
+    if (!G.logOpen || G.logIn === '' || !G.refillQ) return;
+    if (parseInt(G.logIn, 10) === G.refillQ.ans) {
+      G.refillQ = null; closeLog(); doRefill();
     } else {
-      c.pat -= LOG_WRONG_PENALTY; updatePatience(c);
+      const c = G.custs[0], pen = c && c.state === 'wait';
+      if (pen) { c.pat -= LOG_WRONG_PENALTY; updatePatience(c); }
       G.logIn = ''; logShow();
-      const m = $('bgLogMsg'); m.textContent = `❌ ยังไม่ถูก ลองคิดใหม่อีกครั้ง (ลูกค้าใจร้อนขึ้น −${LOG_WRONG_PENALTY} วิ)`; m.className = 'bg-log-msg bad';
+      const m = $('bgLogMsg'); m.textContent = `❌ ยังไม่ถูก ลองคิดใหม่อีกครั้ง${pen ? ` (ลูกค้าใจร้อนขึ้น −${LOG_WRONG_PENALTY} วิ)` : ''}`; m.className = 'bg-log-msg bad';
       const card = $('bgLogCard'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
     }
   }
-  $('bgBubble').addEventListener('click', e => { if (e.target.closest('.bg-tk')) openLog(G && G.custs[0]); });
+  $('bgRefillBtn').addEventListener('click', openRefill);
   $('bgLogX').addEventListener('click', closeLog);
   $('bgLog').addEventListener('click', e => { if (e.target === $('bgLog')) closeLog(); });   // แตะพื้นหลังมืดเพื่อพับกลับ
   $('bgLogKeys').addEventListener('click', e => {
@@ -5176,7 +5242,7 @@ window.closeConicScreen = closeConic;
     if (k === 'back') logBack(); else if (k === 'ok') logSubmit(); else logPress(k);
   });
   document.addEventListener('keydown', e => {
-    if (!G || !G.logCust || screen.style.display !== 'flex') return;
+    if (!G || !G.logOpen || screen.style.display !== 'flex') return;
     if (e.key >= '0' && e.key <= '9') logPress(e.key);
     else if (e.key === 'Backspace') { e.preventDefault(); logBack(); }
     else if (e.key === 'Enter') logSubmit();
@@ -5192,37 +5258,57 @@ window.closeConicScreen = closeConic;
   function serve(kind) {
     const c = G.custs[0];
     if (!c || c.state !== 'wait') return reject(null, 'ยังไม่มีลูกค้ารออยู่ที่หน้าต่าง 🕐');
-    if (!c.solved) return reject(c, 'แตะป้ายออเดอร์ ตอบโจทย์ log ก่อนนะ 📋');
     const o = c.order;
     if (kind === 'burger') {
-      if (c.served.burger) return reject(c, 'ส่งเบอร์เกอร์ไปแล้วนะ');
-      if (G.layers.join() !== o.layers.join()) {   // เสิร์ฟเบอร์เกอร์ผิด → ลูกค้าโกรธ เดินหนีทันที (นับเป็นพลาด, เบอร์เกอร์ถูกส่งไปแล้ว)
-        G.missed++; toast('😡 เบอร์เกอร์ไม่ตรงออเดอร์! ลูกค้าโกรธแล้วเดินหนี');
+      const cur = G.layers.join();
+      const i = o.burgers.findIndex((l, j) => !c.served.burger[j] && l.join() === cur);   // ส่งชิ้นไหนก่อนก็ได้
+      if (i < 0) {
+        if (o.burgers.every((_, j) => c.served.burger[j])) return reject(c, 'ส่งเบอร์เกอร์ครบแล้วนะ');
+        G.missed++; toast('😡 เบอร์เกอร์ไม่ตรงออเดอร์! ลูกค้าโกรธแล้วเดินหนี');   // เสิร์ฟผิด → ลูกค้าโกรธเดินหนีทันที
         leave(c, false);
-        if (G.running && G.custs.length < MAX_QUEUE) { spawn(); resetNext(); }   // เสิร์ฟพลาด → ลูกค้าคนใหม่มาทันที
+        if (G.running && G.custs.length < MAX_QUEUE) { spawn(); resetNext(); }
         return true;
       }
+      c.served.burger[i] = true;
     } else {
       if (!o[kind]) return reject(c, kind === 'fries' ? 'ลูกค้าไม่ได้สั่งเฟรนฟราย' : 'ลูกค้าไม่ได้สั่งโคล่า');
       if (c.served[kind]) return reject(c, 'ส่งไปแล้วนะ');
+      c.served[kind] = true;
     }
-    c.served[kind] = true;
     showBubble(c);
-    if (c.served.burger && (!o.fries || c.served.fries) && (!o.cola || c.served.cola)) finishOrder(c);
+    const burgersDone = o.burgers.every((_, j) => c.served.burger[j]);
+    if (burgersDone && (!o.fries || c.served.fries) && (!o.cola || c.served.cola)) finishOrder(c);
     else toast(`ส่ง${KIND_NAME[kind]}ให้ลูกค้าแล้ว ✅`);
     return true;
   }
   function finishOrder(c) {
-    const o = c.order, extras = o.layers.length - 3;
-    let coin = 30 + 8 * extras + (o.fries ? 25 : 0) + (o.cola ? 25 : 0);
-    if (c.pat > PATIENCE * .5) coin += 10;   // เสิร์ฟไว = ทิป
-    const xp = Math.round(coin / 3);
+    const o = c.order, L = LEVELS[G.lvl];
+    const extras = o.burgers.reduce((s, l) => s + l.length - 3, 0);
+    let base = 30 * o.burgers.length + 8 * extras + (o.fries ? 25 : 0) + (o.cola ? 25 : 0);
+    if (c.pat > PATIENCE * .5) base += 10;   // เสิร์ฟไว = ทิป
+    const coin = base * L.coin, xp = Math.max(1, Math.round(base / 3 * L.xp));
     G.served++; G.earn += coin;
-    $('bgEarn').textContent = '+' + G.earn;
+    $('bgEarn').textContent = '+' + G.earn.toLocaleString();
     if (window.BurgerHost) window.BurgerHost.reward(coin, xp);
-    toast(`😊 ลูกค้าพอใจ! +${coin} 💰 +${xp} ⭐`);
+    toast(`😊 ลูกค้าพอใจ! +${coin.toLocaleString()} 💰 +${xp.toLocaleString()} ⭐`);
     leave(c, true);
-    if (G.running && G.custs.length < MAX_QUEUE) { spawn(); resetNext(); }   // เสิร์ฟเสร็จ → ลูกค้าคนใหม่มาทันที (รีเซ็ตเวลานับถอยหลัง)
+    bumpLevel();
+    if (G.running && G.custs.length < MAX_QUEUE) { spawn(); resetNext(); }
+  }
+  function renderLevel() {
+    const L = LEVELS[G.lvl], el = $('bgLevel');
+    el.className = 'bg-lvl lv' + G.lvl;
+    el.textContent = `${L.icon} ${L.name} · เงิน ×${L.coin}` + (G.lvl < LEVELS.length - 1 ? ` · อีก ${G.lvlTarget - G.lvlCount} ออเดอร์` : '');
+  }
+  function bumpLevel() {
+    if (G.lvl >= LEVELS.length - 1) { renderLevel(); return; }
+    if (++G.lvlCount >= G.lvlTarget) {
+      G.lvl++; G.lvlCount = 0; G.lvlTarget = ri(LEVEL_ORDERS[0], LEVEL_ORDERS[1]);
+      const L = LEVELS[G.lvl], a = $('bgLvAnn');
+      a.innerHTML = `${L.icon} ${L.name}<small>เงิน/XP มากขึ้น แต่ลูกค้าใจร้อนขึ้นด้วย!</small>`;
+      a.classList.remove('show'); void a.offsetWidth; a.classList.add('show');
+    }
+    renderLevel();
   }
 
   /* ---------- สถานี ---------- */
@@ -5245,9 +5331,21 @@ window.closeConicScreen = closeConic;
     else if (G.disp === 'ready') t.innerHTML = `<img class="ready" src="${IMG}cola_full.png" alt="" data-drag="cola">`;
     else t.innerHTML = '';
   }
+  function renderStock() {
+    if (!G) return;
+    let minS = 99;
+    ING_ORDER.forEach(id => {
+      const b = $('bgIng').querySelector(`[data-drag="ing:${id}"]`); if (!b) return;
+      const n = G.stock[id] || 0; minS = Math.min(minS, n);
+      b.querySelector('.bg-stk').textContent = n;
+      b.classList.toggle('out', n <= 0); b.classList.toggle('low', n > 0 && n <= 3);
+    });
+    $('bgRefillBtn').classList.toggle('need', minS <= 2);   // ของใกล้หมด → ปุ่มเติมของกะพริบ
+  }
   function addLayer(id) {
     if (G.layers.length >= MAX_LAYERS) return toast('เบอร์เกอร์สูงเกินไปแล้ว!');
-    G.layers.push(id); renderPlate();
+    if (!(G.stock[id] > 0)) return toast(`${LAYERS[id].name}หมดแล้ว! กด 📦 เติมของ`);
+    G.stock[id]--; G.layers.push(id); renderPlate(); renderStock();
   }
   function startFill() {
     G.disp = 'filling'; renderDisp(); clearTimeout(G.dt);
@@ -5292,6 +5390,7 @@ window.closeConicScreen = closeConic;
     const k = el.dataset.drag;
     if (k.startsWith('ing:')) {
       const id = k.slice(4);
+      if (!(G.stock[id] > 0)) return toast(`${LAYERS[id].name}หมดแล้ว! กด 📦 เติมของ`);
       beginDrag(e, { html: gImg(LAYERS[id].img, Math.round(LAYERS[id].w * stackK())), ok: ['plate'], drop: (z, moved) => { if (!moved || z === 'plate') addLayer(id); } });
     } else if (k === 'stack') {
       if (!G.layers.length) return;
@@ -5322,14 +5421,14 @@ window.closeConicScreen = closeConic;
     if (!G || !G.running) return;
     const dt = .25;
     G.spawnIn -= dt;
-    if (!G.rushRolled && CUSTOMER_INTERVAL - G.spawnIn >= RUSH_AFTER) {   // รอครบ 20 วิ → สุ่มครั้งเดียว 20% ว่าคนต่อไปมาเลย
+    if (!G.rushRolled && G.spawnFull - G.spawnIn >= RUSH_AFTER) {   // รอครบ 20 วิ → สุ่มครั้งเดียว 20% ว่าคนต่อไปมาเลย
       G.rushRolled = true;
       if (Math.random() < RUSH_CHANCE) G.spawnIn = 0;
     }
     if (G.spawnIn <= 0) { resetNext(); if (G.custs.length < MAX_QUEUE) spawn(); }
     const c = G.custs[0];
     if (c && c.state === 'wait') {
-      c.pat -= dt; updatePatience(c);
+      c.pat -= dt * LEVELS[G.lvl].drain; updatePatience(c);   // ระดับสูง → ความอดทนลดเร็วขึ้น
       if (c.pat <= 0) { G.missed++; toast('😤 ลูกค้ารอนานเกินไปแล้วกลับไป'); leave(c, false); }
     }
     renderInfo();
@@ -5347,10 +5446,12 @@ window.closeConicScreen = closeConic;
   }
   function resetState() {
     if (G) { clearInterval(G.loop); clearTimeout(G.dt); G.custs.forEach(c => { clearTimeout(c.arr); c.el.remove(); }); }
-    G = { running: false, layers: [], box: 'empty', disp: 'idle', custs: [], spawnIn: CUSTOMER_INTERVAL, rushRolled: true, served: 0, missed: 0, earn: 0, lastSig: '', lastAv: 0, loop: 0, dt: 0, logCust: null, logIn: '', logBag: [], logLast: -1 };
+    G = { running: false, layers: [], box: 'empty', disp: 'idle', custs: [], spawnIn: CUSTOMER_INTERVAL, rushRolled: true, served: 0, missed: 0, earn: 0, lastSig: '', lastAv: 0, loop: 0, dt: 0, logOpen: false, logIn: '', logBag: [], logLast: -1, refillQ: null, stock: {}, spawnFull: CUSTOMER_INTERVAL, lvl: 0, lvlCount: 0, lvlTarget: ri(LEVEL_ORDERS[0], LEVEL_ORDERS[1]) };
+    ING_ORDER.forEach(id => { G.stock[id] = ri(STOCK_MIN, STOCK_MAX); });   // เข้าเกมใหม่ = ของสุ่มใหม่ + กลับเป็นระดับ "ปกติ"
+    $('bgLvAnn').classList.remove('show');
     $('bgCusts').innerHTML = ''; $('bgBubble').style.display = 'none'; closeLog();
     $('bgEarn').textContent = '+0';
-    renderPlate(); renderBox(); renderDisp(); renderInfo();
+    renderPlate(); renderBox(); renderDisp(); renderInfo(); renderStock(); renderLevel();
   }
   $('bgStartBtn').addEventListener('click', startGame);
 
