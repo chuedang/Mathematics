@@ -1062,7 +1062,8 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzTMBFqzbRJNZDIu4lJVUox
     bear:          { name: "หมี",              body: "bear_body.png",          leg: "bear_leg.png",          skill: "bear" },
     shiba:         { name: "ชิบะ",             body: "shiba_body.png",         leg: "shiba_leg.png",         skill: "shiba" },
     littledragon:  { name: "มังกรน้อย",        body: "littledragon_body.png",  leg: "littledragon_leg.png",  skill: "littledragon" },
-    firedragon:    { name: "มังกรไฟ",          body: "firedragon_body.png",    leg: "firedragon_leg.png",    skill: "firedragon" }
+    firedragon:    { name: "มังกรไฟ",          body: "firedragon_body.png",    leg: "firedragon_leg.png",    skill: "firedragon" },
+    horse:         { name: "ม้า",              body: "Horse_body.png",         leg: "Horse_leg.png",         skill: "Horse" }
   };
 
   // ⭐ ปรับขนาด/ตำแหน่งขา "แยกรายตัว" (ใช้ได้ทั้งในบ้านและหน้าต่อสู้)
@@ -1082,7 +1083,8 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzTMBFqzbRJNZDIu4lJVUox
     bear:          {legSize: [33,41], bl: [9,50], br: [46,50], fl: [2,50], fr: [41,50],fairy: [-33,-43], fairySize: 66},
     shiba:         {fairy: [-33,-43], fairySize: 66},
     littledragon:  {legSize: [76,34], bl: [15,59], br: [39,59], fl: [10,59], fr: [35,59],fairy: [-33,-43], fairySize: 66},
-    firedragon:    {scale: 2.2, legSize: [64,37], bl: [14,59], br: [42,59], fl: [10,59], fr: [38,59],fairy: [-33,-43], fairySize: 66}
+    firedragon:    {scale: 2.2, legSize: [64,37], bl: [14,59], br: [42,59], fl: [10,59], fr: [38,59],fairy: [-33,-43], fairySize: 66},
+    horse:         {scale: 2, legSize: [60,42], bl: [14,53], br: [46,53], fl: [10,53], fr: [42,53],fairy: [-33,-43], fairySize: 66}   // ขายังเป็นค่าเริ่มต้น → ปรับด้วย pet-leg-editor.html แล้วก๊อปบรรทัดมาวางแทน
   };
 
   function applyPetLayout(el, type) {
@@ -1108,6 +1110,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzTMBFqzbRJNZDIu4lJVUox
     { id: "bear", type: "pet", name: "น้องหมีใจดี", price: 800, img: "Shop/bear_shop.png" },
     { id: "littledragon", type: "pet", name: "มังกรน้อยจอมพลัง", price: 900, img: "Shop/littledragon_shop.png" },
     { id: "elepant", type: "pet", name: "น้องช้างตัวโต", price: 1000, img: "Shop/Elepant_shop.png" },   // ช้าง: ขายในร้าน และยังได้จากการสุ่มผสมพันธุ์ด้วย
+    // ม้า (horse) ไม่ขายในร้าน และผสมพันธุ์ไม่ได้ ได้จากวงล้อมินิเกมเท่านั้น (โอกาส 0.3%)
     // มังกรไฟ (firedragon) ไม่ขายในร้าน และผสมพันธุ์ไม่ได้ ได้จากวงล้อมินิเกมเท่านั้น
     { id: "vaccine", type: "medicine", name: "วัคซีนรักษาโรค", price: 150, img: "Shop/vaccine.png" },
     { id: "potion", type: "medicine", name: "ยาเร่งโตเต็มวัย", price: 200, img: "Shop/potion.png" },
@@ -1341,7 +1344,8 @@ function closeBattleResult() {
   /* =====================================================================
      🧚 FAIRY (ภูติ) — ภูติตัวช่วยต่อสู้ + สมุดสะสม
      ข้อมูลมาจาก Google Sheet:
-       • ชีท "Fairy" (ID, Name, JSON, Describe) → fairyCatalog  (ภาพ = Fairy/<Name>.png)
+       • ชีท "Fairy" (ID, Name, Tier, JSON, Describe, pets, JSON2) → fairyCatalog  (ภาพ = Fairy/<Name>.png)
+           ภูติพิเศษ: ถ้าใช้คู่กับสัตว์ที่อยู่ในคอลัมน์ pets → ใช้ความสามารถใน JSON2 แทน JSON และสัตว์ตัวนั้นชนะแล้ว Power +2
        • คอลัมน์ "Fairy" ของนักเรียน เช่น {S001, S002:true, S003}
            → ownedFairyIds = ภูติที่มี, equippedFairyId = ตัวที่ต่อท้าย :true
      เข้าต่อสู้ได้ครั้งละ 1 ตัว (ตัวที่ตั้งไว้ ล็อกไว้จนกว่าจะเปลี่ยน)
@@ -1350,7 +1354,7 @@ function closeBattleResult() {
      ค่า chance / reduction / healPercent / stealPercent = 0–100 (เปอร์เซ็นต์)
      ค่า multiplier = ตัวคูณ (2 = สองเท่า, 1.5 = หนึ่งเท่าครึ่ง)
   ===================================================================== */
-  let fairyCatalog = [];       // [{ id, name, skills, describe, tier }]
+  let fairyCatalog = [];       // [{ id, name, skills, describe, tier, pets, skills2 }]
   let ownedFairyIds = [];      // ["S001", ...]
   let equippedFairyId = "";    // ภูติที่ตั้งไว้ใช้ต่อสู้ ("" = ไม่ได้ตั้ง)
   let battleFairy = null;      // ภูติฝั่งเรา ในการต่อสู้รอบนี้
@@ -1466,6 +1470,8 @@ function closeBattleResult() {
         id: String((f && f.id) ?? "").trim(),
         name: String((f && f.name) ?? "").trim(),
         skills: normalizeFairySkills(f && f.skills),
+        pets: parseFairyPetTypes(f && f.pets),
+        skills2: normalizeFairySkills(f && f.skills2),
         describe: String((f && f.describe) ?? "").trim(),
         tier: normalizeFairyTier(f && f.tier)
       }))
@@ -1475,6 +1481,38 @@ function closeBattleResult() {
     const eq = String(equippedRaw || "").trim().toLowerCase();
     const ownedEq = ownedFairyIds.find(id => id.toLowerCase() === eq);
     equippedFairyId = eq && ownedEq ? ownedEq : "";
+  }
+
+  // ---------- ภูติพิเศษ: คู่กับสัตว์ที่ระบุ → ใช้ JSON2 + Power +2 ----------
+  function parseFairyPetTypes(value) {
+    let items = [];
+    if (Array.isArray(value)) items = value;
+    else if (typeof value === "string") items = value.replace(/[\[\]{}"'“”‘’]/g, "").split(/[,;\s]+/);
+    const seen = new Set(), out = [];
+    items.forEach(i => {
+      const k = String(i).trim().toLowerCase();
+      if (k && !seen.has(k)) { seen.add(k); out.push(k); }
+    });
+    return out;
+  }
+
+  // ภูตินี้จับคู่พิเศษกับสัตว์ชนิดนี้ไหม (petType = pet.type เช่น "cat")
+  function fairyBondsWith(f, petType) {
+    return !!f && Array.isArray(f.pets) && f.pets.length > 0
+      && f.pets.includes(String(petType || "").trim().toLowerCase());
+  }
+
+  // คืนภูติ "สำหรับการต่อสู้ครั้งนี้": ถ้าจับคู่กับสัตว์ได้ → ใช้ JSON2 แทน (ถ้า JSON2 ว่างก็ใช้ JSON เดิม) และมี bonded = true
+  function fairyForPet(f, petType) {
+    if (!f) return null;
+    if (!fairyBondsWith(f, petType)) return f;
+    const useSkills2 = f.skills2 && Object.keys(f.skills2).length > 0;
+    return Object.assign({}, f, { skills: useSkills2 ? f.skills2 : f.skills, bonded: true });
+  }
+
+  function fairyPetLabel(petType) {
+    const it = (typeof SHOP_ITEMS !== "undefined" ? SHOP_ITEMS : []).find(x => x && x.type === "pet" && String(x.id).toLowerCase() === petType);
+    return it ? it.name : petType;
   }
 
   function getFairyById(id) {
@@ -1554,6 +1592,18 @@ function closeBattleResult() {
           const meta = FAIRY_SKILL_META[key];
           return `<div class="fairy-skill-chip">${meta.icon} <b>${meta.label}</b> ${meta.desc(f.skills[key])}</div>`;
         }).join("");
+      }
+
+      if (f.pets && f.pets.length) {
+        const sk2 = Object.keys(f.skills2 || {}).map(key => {
+          const meta = FAIRY_SKILL_META[key];
+          return `<div class="fairy-skill-chip">${meta.icon} <b>${meta.label}</b> ${meta.desc(f.skills2[key])}</div>`;
+        }).join("");
+        info += `<div class="fairy-special">
+          <div class="fairy-special-title">🌟 คู่กับ ${f.pets.map(p => fairyEsc(fairyPetLabel(p))).join(", ")}</div>
+          ${sk2}
+          <div class="fairy-skill-chip">💪 <b>ชนะแล้ว Power +2</b></div>
+        </div>`;
       }
 
       const eq = isFairyEquipped(f);
@@ -3055,7 +3105,7 @@ function isMissionDone(mission) {
     p1.breedEndTime = endTimeIso;
     p2.breedEndTime = endTimeIso;
 
-    const possibleTypes = ["dog", "cat", "giraffe", "sheep", "deer", "siberianhusky", "elepant", "bear", "shiba", "littledragon"];   // ไม่มี firedragon (ได้จากวงล้อมินิเกมเท่านั้น)
+    const possibleTypes = ["dog", "cat", "giraffe", "sheep", "deer", "siberianhusky", "elepant", "bear", "shiba", "littledragon"];   // ไม่มี firedragon / horse (ได้จากวงล้อมินิเกมเท่านั้น)
     const totalWeight = possibleTypes.reduce((sum, t) => sum + (BREED_WEIGHTS[t] ?? 1), 0);
     let breedRoll = Math.random() * totalWeight;
     let babyType = possibleTypes[possibleTypes.length - 1];
@@ -4133,8 +4183,8 @@ let chosenFriendPetIndex =
     let myName = currentStudent["ชื่อ"] || "ฉัน";
     let friendName = battleTargetFriend["ชื่อ"] || "เพื่อน";
 
-    battleFairy = getEquippedFairy();
-    battleFoeFairy = getFairyById(battleTargetFriend && battleTargetFriend["fairyEquipped"]);
+    battleFairy = fairyForPet(getEquippedFairy(), myPet.type);
+    battleFoeFairy = fairyForPet(getFairyById(battleTargetFriend && battleTargetFriend["fairyEquipped"]), friendPet.type);
     let myBodyImg = getPetImage(myPet.type, false);
     let myLegImg = getPetImage(myPet.type, true);
     let friendBodyImg = getPetImage(friendPet.type, false);
@@ -4346,8 +4396,10 @@ let chosenFriendPetIndex =
       // 3. อัปเดตข้อมูลเรา
       // ==========================================
 
+      // 🌟 ภูติพิเศษคู่กับสัตว์ตัวนี้ → Power +2 (ปกติ +1)
+      const powerGain = battleFairy && battleFairy.bonded ? 2 : 1;
       myWinPet.power =
-        (myWinPet.power || 10) + 1;
+        (myWinPet.power || 10) + powerGain;
 
       wallet.coins +=
         rewardCoins + stolenCoins;
@@ -4473,7 +4525,7 @@ let chosenFriendPetIndex =
 
           `💰 ขโมยเงินเพื่อน +${stolenCoins}`,
 
-          `💪 ${myWinPet.type} Power +1`,
+          `💪 ${myWinPet.type} Power +${powerGain}${powerGain > 1 ? " 🌟" : ""}`,
 
           `✨ EXP +${rewardExp}`,
 
