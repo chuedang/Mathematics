@@ -296,11 +296,12 @@ const MG_MATH_NUM_COUNT = 3;       // จำนวนตัวเลขในโ
 const MG_MUL_REWARD_RATE = 0.25;   // โหมดคูณ: ได้เหรียญ = 25% ของคำตอบ
 const MG_MUL2_TIME_LIMIT = 60;     // เวลา (วินาที) ของโหมดคูณสองหลัก × สองหลัก
 const ROULETTE_COST = 200;         // ราคาต่อการหมุน 1 ครั้ง
-const ROULETTE_FULL_COINS = 1000;  // เงินที่ได้แทนมังกรไฟ เมื่อสัตว์เต็มคอก
+const ROULETTE_FULL_COINS = 1000;  // เงินที่ได้แทนมังกรไฟ/ม้า เมื่อสัตว์เต็มคอก
 
 // น้ำหนักโอกาสสุ่ม (รวม = 100 → เท่ากับ % พอดี)
 const ROULETTE_WEIGHT_FIREDRAGON = 2;   // มังกรไฟ 2%
-const ROULETTE_WEIGHT_VACCINE   = 14;    // วัคซีน 14%
+const ROULETTE_WEIGHT_HORSE     = 0.3;   // ม้า 0.3%
+const ROULETTE_WEIGHT_VACCINE   = 13.7;  // วัคซีน 13.7% (ลดลง 0.3 เพื่อให้รวมยังเท่ากับ 100%)
 const ROULETTE_WEIGHT_SHOP_FOOD = 3.5;   // อาหารทั่วไป 12 เมนู × 3.5 = 42%
 const ROULETTE_WEIGHT_THAI_FOOD = 4.2;   // อาหารไทย 10 เมนู × 4.2 = 42%
 
@@ -1191,6 +1192,7 @@ function getRoulettePool() {
   });
   pool.push({ kind: 'vaccine', id: 'vaccine', name: 'วัคซีนรักษาโรค', img: 'Shop/vaccine.png', weight: ROULETTE_WEIGHT_VACCINE, rarity: 'uncommon' });
   pool.push({ kind: 'firedragon', id: 'firedragon', name: 'มังกรไฟ', img: 'Shop/firedragon_shop.png', weight: ROULETTE_WEIGHT_FIREDRAGON, rarity: 'legend' });
+  pool.push({ kind: 'horse', id: 'horse', name: 'ม้า', img: 'Shop/Horse_shop.png', weight: ROULETTE_WEIGHT_HORSE, rarity: 'legend' });
   rlPoolCache = pool;
   return pool;
 }
@@ -1257,14 +1259,14 @@ function rlUpdateSpinBtn() {
 function rlApplyPrize(prize) {
   const info = { converted: false, coinsGained: 0, countAfter: 0 };
 
-  if (prize.kind === 'firedragon') {
+  if (prize.kind === 'firedragon' || prize.kind === 'horse') {
     if (currentStudent.pets.length >= getMaxAllowedPets()) {
       wallet.coins += ROULETTE_FULL_COINS;
       info.converted = true;
       info.coinsGained = ROULETTE_FULL_COINS;
     } else {
       currentStudent.pets.push({
-        type: 'firedragon',
+        type: prize.kind,   // 'firedragon' หรือ 'horse' (ตรงกับคีย์ใน PET_INFO)
         born: todayStr(),
         sick: false,
         dead: false,
@@ -1391,7 +1393,16 @@ function rlShowResult(prize, info) {
   img.src = prize.img;
   card.className = "mg-result-card r-" + prize.rarity;
 
-  if (prize.kind === 'firedragon') {
+  if (prize.kind === 'horse') {
+    if (info.converted) {
+      title.textContent = "🐴 ได้ม้า! แต่สัตว์เต็มคอก";
+      desc.innerHTML = `สัตว์เต็มคุณได้เงินแทน <b>${ROULETTE_FULL_COINS.toLocaleString()} เหรียญ</b> 💰`;
+      popMessage(`สัตว์เต็มคุณได้เงินแทน ${ROULETTE_FULL_COINS.toLocaleString()} เหรียญ 💰`);
+    } else {
+      title.textContent = "🎉 ยินดีด้วย! ได้ม้า";
+      desc.textContent = "ม้าเข้ามาอยู่ในบ้านของคุณแล้ว 🐴";
+    }
+  } else if (prize.kind === 'firedragon') {
     if (info.converted) {
       title.textContent = "🐉 ได้มังกรไฟ! แต่สัตว์เต็มคอก";
       desc.innerHTML = `สัตว์เต็มคุณได้เงินแทน <b>${ROULETTE_FULL_COINS.toLocaleString()} เหรียญ</b> 💰`;
