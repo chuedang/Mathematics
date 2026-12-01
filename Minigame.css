@@ -697,3 +697,42 @@
 .cg-eq.ell{ font-size:14px; gap:3px; }
 .cg-eq.ell .cg-f{ min-width:38px; height:30px; padding:0 4px; font-size:14px; }
 .cg-sl{ color:#9fb2ff; font-weight:400; }
+
+/* ================= 🧮 คิดเลข: หน้าเลือกโหมด ================= */
+#mgMathPane > *{ flex-shrink:0; }
+.mm-step{ display:none; width:100%; }
+.mm-step.active{ display:block; }
+.mm-heading{ text-align:center; font-size:19px; font-weight:600; color:var(--ink); margin:4px 0 16px; }
+.mm-choice{
+  display:flex; align-items:center; gap:14px; width:100%; min-height:72px; margin-bottom:14px; padding:10px 16px;
+  background:var(--cream); border:3px solid var(--sun); border-radius:20px; text-align:left;
+  font-family:'Mitr',sans-serif; cursor:pointer; box-shadow:0 4px 0 var(--sun-dark);
+}
+.mm-choice:active, .mm-range:active{ transform:translateY(3px); box-shadow:0 1px 0 var(--sun-dark); }
+.mm-icon{
+  flex:none; display:flex; align-items:center; justify-content:center; width:48px; height:48px; border-radius:14px;
+  font-family:'Baloo 2',sans-serif; font-size:30px; font-weight:800; line-height:1; color:#fff;
+}
+.mm-icon.mix{ background:#8a6ad0; font-size:24px; }
+.mm-icon.add{ background:#3f9463; }
+.mm-icon.sub{ background:#3b82c4; }
+.mm-icon.mul{ background:#e74f66; }
+.mm-icon.div{ background:#d98910; }
+.mm-text{ display:flex; flex-direction:column; gap:2px; }
+.mm-text b{ font-size:17px; font-weight:600; color:var(--ink); }
+.mm-text small{ font-size:12px; color:var(--ink-soft); }
+.mm-sub{ text-align:center; font-size:13px; color:var(--ink-soft); margin:6px 0 12px; }
+.mm-range-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:12px; padding-bottom:6px; }
+.mm-range{
+  display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:68px;
+  background:var(--cream); border:3px solid var(--sun); border-radius:18px;
+  font-family:'Mitr',sans-serif; cursor:pointer; box-shadow:0 4px 0 var(--sun-dark);
+}
+.mm-range b{ font-family:'Baloo 2',sans-serif; font-size:24px; font-weight:800; color:var(--ink); line-height:1.1; }
+.mm-range small{ font-size:11px; color:var(--ink-soft); }
+.mm-current{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+.mm-current span{ font-size:14px; font-weight:600; color:var(--ink); }
+.mm-change{
+  flex:none; border:none; border-radius:14px; padding:8px 14px; background:#fff; color:var(--ink);
+  font-family:'Mitr',sans-serif; font-size:13px; font-weight:600; cursor:pointer; box-shadow:0 3px 0 #e2d7c3;
+}
