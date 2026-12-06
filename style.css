@@ -1275,7 +1275,7 @@ html,body{
 .fairy-multi-item{
   position:relative; display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0;
   padding:8px 2px 4px; background:#fff; border:2px solid #e2d7c3; border-radius:12px;
-  animation:fairy-pop .45s cubic-bezier(.2,1.4,.4,1) both; animation-delay:calc(var(--i) * 70ms);
+  animation:fairy-pop .45s cubic-bezier(.2,1.4,.4,1) both; animation-delay:calc(var(--i) * 12ms);
 }
 .fairy-multi-item.tier-C{ border-color:#2f9e57; }
 .fairy-multi-item.tier-B{ border-color:#2f6fd6; }
