@@ -19,12 +19,12 @@
       </div>
       <div class="mghub-grid">
         <button class="mghub-card" onclick="mgHubGo('math')"><img src="Icon/cal.png" alt=""><b>บวก ลบ คูณ หาร</b><small>เลือกโหมดฝึกได้ตามใจ</small></button>
-        <button class="mghub-card" onclick="mgHubGo('factor')"><img src="Icon/factor.png" alt=""><b>แยกตัวประกอบ</b><small>ถูกข้อละ +20 💰</small></button>
-        <button class="mghub-card" onclick="mgHubGo('equation')"><img src="Icon/equation.png" alt=""><b>แก้สมการ</b><small>ถูกข้อละ +20 💰 (2 ตัวแปร +50)</small></button>
-        <button class="mghub-card" onclick="mgHubGo('plant')"><img src="Icon/Plant.png" alt=""><b>แปลงผัก</b><small>ซ่อมสำเร็จ +500 💰 ต่อแปลง</small></button>
-        <button class="mghub-card" onclick="mgHubGo('landing')"><span class="mghub-emoji">🚀</span><b>ลงจอดยานอวกาศ</b><small>ลงจอดสำเร็จ +100 💰</small></button>
-        <button class="mghub-card" onclick="mgHubGo('burger')"><span class="mghub-new">ใหม่!</span><span class="mghub-emoji">🍔</span><b>ทำเบอร์เกอร์</b><small>เสิร์ฟครบออเดอร์ +30~130 💰</small></button>
-        <button class="mghub-card" onclick="mgHubGo('conic')"><span class="mghub-new">ใหม่!</span><span class="mghub-emoji">🔺</span><b>ภาคตัดกรวย</b><small>ประกอบยานครบ 5 ชิ้น +500 💰</small></button>
+        <button class="mghub-card" onclick="mgHubGo('factor')"><img src="Icon/factor.png" alt=""><b>แยกตัวประกอบ</b><small>ถูกข้อละ +8 💰</small></button>
+        <button class="mghub-card" onclick="mgHubGo('equation')"><img src="Icon/equation.png" alt=""><b>แก้สมการ</b><small>ถูกข้อละ +8 💰 (2 ตัวแปร +20)</small></button>
+        <button class="mghub-card" onclick="mgHubGo('plant')"><img src="Icon/Plant.png" alt=""><b>แปลงผัก</b><small>ซ่อมสำเร็จ +100 💰 ต่อแปลง</small></button>
+        <button class="mghub-card" onclick="mgHubGo('landing')"><span class="mghub-emoji">🚀</span><b>ลงจอดยานอวกาศ</b><small>ลงจอดสำเร็จ +40 💰</small></button>
+        <button class="mghub-card" onclick="mgHubGo('burger')"><span class="mghub-new">ใหม่!</span><span class="mghub-emoji">🍔</span><b>ทำเบอร์เกอร์</b><small>เสิร์ฟครบออเดอร์ +10~40 💰 (ยิ่งวุ่นยิ่งได้เพิ่ม)</small></button>
+        <button class="mghub-card" onclick="mgHubGo('conic')"><span class="mghub-new">ใหม่!</span><span class="mghub-emoji">🔺</span><b>ภาคตัดกรวย</b><small>ประกอบยานครบ 5 ชิ้น +150 💰</small></button>
       </div>
     </div>
 
@@ -106,7 +106,7 @@
       <!-- โหมดแยกตัวประกอบ -->
       <div class="mg-pane" id="mgFactorPane">
         <div class="mg-card">
-          <div class="mg-reward-line">ลากกล่องไปวางให้ครบ 6 ช่อง แล้วกด <b>ตอบ</b> · ถูกข้อละ <b>+20 💰</b> และ <b>+20 ⭐ EXP</b></div>
+          <div class="mg-reward-line">ลากกล่องไปวางให้ครบ 6 ช่อง แล้วกด <b>ตอบ</b> · ถูกข้อละ <b>+8 💰</b> และ <b>+20 ⭐ EXP</b></div>
           <div id="fcPlay">
             <div class="mg-timer-track"><div class="mg-timer-fill" id="fcTimerFill"></div></div>
             <div class="mg-timer-text" id="fcTimerText">เหลือเวลา 3:00</div>
@@ -129,7 +129,7 @@
       <!-- โหมดแก้สมการ (จับเวลา 3 นาที/ข้อ) -->
       <div class="mg-pane" id="mgEquationPane">
         <div class="mg-card">
-          <div class="mg-reward-line">ถูกข้อละ <b>+20 💰</b> <b>+20 ⭐</b> · แบบ 2 ตัวแปร <b>+50 💰</b> <b>+50 ⭐</b> · ข้อละ 10 นาที</div>
+          <div class="mg-reward-line">ถูกข้อละ <b>+8 💰</b> <b>+20 ⭐</b> · แบบ 2 ตัวแปร <b>+20 💰</b> <b>+50 ⭐</b> · ข้อละ 10 นาที</div>
           <div class="mg-timer-track"><div class="mg-timer-fill" id="eqTimerFill"></div></div>
           <div class="mg-timer-text" id="eqTimerText">เหลือเวลา 3:00</div>
           <div class="mg-equation" id="eqEquation">-</div>
@@ -281,22 +281,23 @@
 /* =====================================================================
    🎮 MINIGAME  (ไอคอน Icon/Minigame.png) → เกม 4 ช่องอยู่ในเมนูกระเป๋าเลย กดแล้วเข้าเกมตรงๆ
    1) 🧮 คิดเลข (Icon/cal.png)  บวก ลบ คูณ หาร (ใช้ generateMathChallenge ตัวเดียวกับตอนต่อสู้)
-        เลือกโหมด ผสม/บวก/ลบ/คูณ/หาร ก่อนเล่น · ได้ +10 เหรียญ (โหมดคูณได้ 25% ของคำตอบ) +10 EXP
+        เลือกโหมด ผสม/บวก/ลบ/คูณ/หาร ก่อนเล่น · ได้ +5 เหรียญ (โหมดคูณได้ 5% ของคำตอบ สูงสุด 25) +10 EXP
    2) 🎰 สุ่มของ (Icon/random.png)  วงล้อสุ่มไอเทม ราคา 200 เหรียญ / ครั้ง
-        รางวัล: อาหาร, วัคซีน, มังกรไฟ (ถ้าสัตว์เต็มคอก → แปลงเป็นเงิน 1,000 เหรียญแทน)
+        รางวัล: อาหาร, วัคซีน, มังกรไฟ (ถ้าสัตว์เต็มคอก → แปลงเป็นเงิน 500 เหรียญแทน)
    3) 📐 แก้สมการ (Icon/equation.png)  แบบ 1) ax + b = c  2) a + bx = c  3) ระบบสมการ 2 ตัวแปร  จับเวลา 3 นาที/ข้อ
-        แบบ 1,2 ตอบถูก +20 เหรียญ +20 EXP / แบบ 3 ตอบถูก +50 เหรียญ +50 EXP  (โอกาสออก 1:1:3)
+        แบบ 1,2 ตอบถูก +8 เหรียญ +20 EXP / แบบ 3 ตอบถูก +20 เหรียญ +50 EXP  (โอกาสออก 1:1:3)
    4) 🧩 แยกตัวประกอบ (Icon/factor.png)  x² ± ax ± b ลากกล่องใส่ช่อง ( )( ) จับเวลา 3 นาที/ข้อ (ตอบถูก=นับใหม่, หมดเวลา=เปลี่ยนโจทย์)
-        ตอบถูกข้อละ +20 เหรียญ +20 EXP
+        ตอบถูกข้อละ +8 เหรียญ +20 EXP
 ===================================================================== */
 
-const MG_REWARD_COIN = 10;         // เหรียญต่อ 1 ข้อที่ตอบถูก
+const MG_REWARD_COIN = 5;          // เหรียญต่อ 1 ข้อที่ตอบถูก
 const MG_REWARD_EXP  = 10;         // EXP ต่อ 1 ข้อที่ตอบถูก
 const MG_MATH_NUM_COUNT = 3;       // จำนวนตัวเลขในโจทย์โหมดผสม (3 ตัว เท่ากับสกิล 2 ตอนต่อสู้)
-const MG_MUL_REWARD_RATE = 0.25;   // โหมดคูณ: ได้เหรียญ = 25% ของคำตอบ
+const MG_MUL_REWARD_RATE = 0.05;   // โหมดคูณ: ได้เหรียญ = 5% ของคำตอบ (ขั้นต่ำ 1)
+const MG_MUL_REWARD_MAX  = 25;     // เพดานเหรียญต่อข้อของโหมดคูณ (กันคูณสองหลักได้เป็นร้อยๆ)
 const MG_MUL2_TIME_LIMIT = 60;     // เวลา (วินาที) ของโหมดคูณสองหลัก × สองหลัก
 const ROULETTE_COST = 200;         // ราคาต่อการหมุน 1 ครั้ง
-const ROULETTE_FULL_COINS = 1000;  // เงินที่ได้แทนมังกรไฟ/ม้า เมื่อสัตว์เต็มคอก
+const ROULETTE_FULL_COINS = 500;   // เงินที่ได้แทนมังกรไฟ/ม้า เมื่อสัตว์เต็มคอก
 
 // น้ำหนักโอกาสสุ่ม (รวม = 100 → เท่ากับ % พอดี)
 const ROULETTE_WEIGHT_FIREDRAGON = 2;   // มังกรไฟ 2%
@@ -441,7 +442,7 @@ function mmStartPlay() {
     else label += mmRange ? ` · ${mmRange}0–${mmRange}9` : ' · 10–99';
   }
   document.getElementById("mmCurrentLabel").textContent = label;
-  const coinText = mmMode === 'mul' ? 'เหรียญ 25% ของคำตอบ' : `+${MG_REWARD_COIN} 💰 เหรียญ`;
+  const coinText = mmMode === 'mul' ? `เหรียญ 5% ของคำตอบ (สูงสุด ${MG_MUL_REWARD_MAX})` : `+${MG_REWARD_COIN} 💰 เหรียญ`;
   document.getElementById("mgRewardLine").innerHTML = `ตอบถูกได้ <b>${coinText}</b> และ <b>+${MG_REWARD_EXP} ⭐ EXP</b>`;
   mmShowStep('play');
   mgNewQuestion();
@@ -482,7 +483,7 @@ function mgTimeLimit() {
 }
 
 function mgCoinReward(answer) {
-  return mmMode === 'mul' ? Math.max(1, Math.round(answer * MG_MUL_REWARD_RATE)) : MG_REWARD_COIN;
+  return mmMode === 'mul' ? Math.min(MG_MUL_REWARD_MAX, Math.max(1, Math.round(answer * MG_MUL_REWARD_RATE))) : MG_REWARD_COIN;
 }
 
 function mgNewQuestion() {
@@ -617,13 +618,13 @@ function mgKeyHandler(e) {
     แบบที่ 3)  ax + by = c  /  ix + jy = k
                สุ่ม x, y ∈ [-9, 9]  → สุ่ม a, i ∈ [1, 5]  → สุ่ม b, j ∈ [-9, 9]
                → คำนวณ c = ax + by,  k = ix + jy   (สุ่มใหม่ถ้า a·j − b·i = 0 เพราะจะหาคำตอบเดียวไม่ได้)
-    รางวัล: แบบ 1, 2 → +20 เหรียญ +20 EXP    แบบ 3 → +50 เหรียญ +50 EXP
+    รางวัล: แบบ 1, 2 → +8 เหรียญ +20 EXP    แบบ 3 → +20 เหรียญ +50 EXP
     เวลา: 3 นาทีต่อข้อ (ตอบถูก/ตอบผิด = ขึ้นข้อใหม่แล้วนับใหม่, หมดเวลา = เฉลยแล้วเปลี่ยนโจทย์) */
 
 const EQ_TIME_LIMIT   = 600;   // วินาที ต่อ 1 โจทย์
-const EQ_REWARD_COIN  = 20;     // แบบที่ 1, 2
+const EQ_REWARD_COIN  = 8;      // แบบที่ 1, 2
 const EQ_REWARD_EXP   = 20;
-const EQ3_REWARD_COIN = 50;     // แบบที่ 3 (2 ตัวแปร)
+const EQ3_REWARD_COIN = 20;     // แบบที่ 3 (2 ตัวแปร)
 const EQ3_REWARD_EXP  = 50;
 const EQ_FORM_WEIGHTS = [1, 1, 3];   // แบบที่ 1 : 2 : 3
 
@@ -867,7 +868,7 @@ function eqSubmit() {
     ตัด 0 ออก เพราะไม่มีกล่องเลข 0 ให้ลาก และตัดกรณี a = 0 เพื่อให้โจทย์อยู่ในรูป x² ± ax ± b เสมอ */
 
 const FC_TIME_LIMIT  = 180;   // วินาที ต่อ 1 โจทย์ (ตอบถูก/หมดเวลา → เริ่มนับใหม่ที่โจทย์ถัดไป)
-const FC_REWARD_COIN = 20;     // เหรียญต่อข้อที่ถูก
+const FC_REWARD_COIN = 8;      // เหรียญต่อข้อที่ถูก
 const FC_REWARD_EXP  = 20;     // EXP ต่อข้อที่ถูก
 const FC_MAX_NUM     = 13;    // กล่องเลข 1 – 13
 const FC_SLOT_COUNT  = 6;     // ( x ± n )( x ± n )
@@ -2134,7 +2135,7 @@ function slopeCheck(){
   msg(`📈 ที่ x = ${x}: ${nm} = ${Number.isInteger(sl) ? sl : sl.toFixed(2)}  ${txt}`, 'info');
 }
 
-const PL_REWARD_COIN = 500, PL_REWARD_EXP = 100;   // รางวัลต่อแปลงที่ซ่อมสำเร็จ
+const PL_REWARD_COIN = 100, PL_REWARD_EXP = 100;   // รางวัลต่อแปลงที่ซ่อมสำเร็จ
 function finish(v, r){
   if (!S.open) return;
   S.busy = false; S.anim = null; S.ok = r.ok;
@@ -2144,7 +2145,7 @@ function finish(v, r){
   if (r.ok){
     S.done = true; S.flash = performance.now();
     const left = S.tries;
-    const coin = PL_REWARD_COIN, xp = PL_REWARD_EXP;   // ซ่อมสำเร็จ 1 แปลง = +500 เหรียญ +100 EXP (ไม่ขึ้นกับระดับ/น้ำที่เหลือ)
+    const coin = PL_REWARD_COIN, xp = PL_REWARD_EXP;   // ซ่อมสำเร็จ 1 แปลง = +100 เหรียญ +100 EXP (ไม่ขึ้นกับระดับ/น้ำที่เหลือ)
     H.setQ(S.sel, H.today());          // บันทึก Qn = วันนี้ (ลง LastFed) แล้วค่อยให้รางวัล/เซฟ
     H.reward(coin, xp);
     S.save.used[S.sel] = 0; writeSave();
@@ -3232,7 +3233,7 @@ const sq = v => v < 0 ? `(${sg(v)})²` : `${v}²`;
 const MAX_TANKS = 16;
 const PER_CHOICES = [0.5, 1, 1.5, 2];      // เชื้อเพลิง 1 ถังบินได้ไกลกี่เมตร
 const SNAP_DEG = 6;                         // ลากให้ใกล้ทิศเป้าหมายในช่วงนี้ → ลูกศรล็อกเป้าให้
-const REWARD_COIN = 100, REWARD_EXP = 50;   // ลงจอดสำเร็จ 1 ครั้ง
+const REWARD_COIN = 40, REWARD_EXP = 50;   // ลงจอดสำเร็จ 1 ครั้ง
 const SOLVED_EASY = 2;                      // 2 ข้อแรก: ให้พิกัด A, B ตรงๆ ก่อน
 const PAIRS     = [[3,4],[5,12],[6,8]];     // คู่อันดับผลต่างพิกัด (ระยะ 5, 13, 10)
 const SOLVED_BRIDGE   = 4;                 // ผ่านครบ 4 ด่าน → ด่านถัดไปเจอ "สะพานอวกาศ" ครั้งแรก (ระยะจากจุดถึงเส้นตรง)
@@ -3784,7 +3785,7 @@ window.closeLandingScreen = closeLanding;
    • กดปุ่มรูปร่าง → ระนาบเอียงไปมุมที่ถูกต้องแล้วตัดกรวยให้ดู   • สไลเดอร์ปรับมุมเองได้   • ลากนิ้วเพื่อหมุนกรวย
    • คณิตศาสตร์จริง: เส้นกำเนิดกรวยทำมุม α = 35° กับแกน, ระนาบเอียง θ จากแนวนอน
        θ = 0 → วงกลม · θ < 90°−α → วงรี · θ = 90°−α (= 55°) → พาราโบลา · θ > 90°−α → ไฮเพอร์โบลา      e = sin θ / cos α
-   ต้องมี window.mgHubReturn() จากหน้ารวมมินิเกม (โหมดสำรวจไม่ให้รางวัล · เกมประกอบยานให้ +500 เหรียญ +50 EXP เมื่อครบ 5 ชิ้น ผ่าน window.ConicHost)
+   ต้องมี window.mgHubReturn() จากหน้ารวมมินิเกม (โหมดสำรวจไม่ให้รางวัล · เกมประกอบยานให้ +150 เหรียญ +50 EXP เมื่อครบ 5 ชิ้น ผ่าน window.ConicHost)
    • ปุ่ม "เล่นเกม!" มุมขวาบน → เกมประกอบยานอวกาศด้วยสมการวงกลม (ดูบล็อก GP / gdraw ด้านล่าง)
 ===================================================================== */
 (function(){
@@ -4583,7 +4584,7 @@ function gFailed(){
   $('cgHint').textContent = '🌀 ลากนิ้วหมุนดูว่าวงแหวนเข้าไม่พอดีตรงไหน';
   $('cgNext').textContent = '🔧 แก้สมการแล้วลองใหม่'; $('cgNext').style.display = 'block';
 }
-const GP_REWARD_COIN = 500, GP_REWARD_EXP = 50;   // ประกอบครบ 5 ชิ้น
+const GP_REWARD_COIN = 150, GP_REWARD_EXP = 50;   // ประกอบครบ 5 ชิ้น
 function gAssembled(){
   const last = G.i === GP.length - 1;
   $('cgHint').textContent = '🌀 ลากนิ้วเพื่อหมุนดูยาน (3D)';
@@ -4703,8 +4704,8 @@ window.closeConicScreen = closeConic;
   // ออกจากเกมแล้วเข้าใหม่ = กลับมาเป็น "ปกติ" (ได้เงินน้อยสุด) จึงไม่คุ้มที่จะออกมาเพื่อรีของ
   const LEVELS = [
     { name: 'ปกติ',              icon: '🟢', coin: 1,  xp: 1,  drain: 1,   interval: 1 },
-    { name: 'คนพลุกพล่าน',       icon: '🟠', coin: 7,  xp: 5,  drain: 1.7, interval: .7 },
-    { name: 'ชั่วโมงเร่งด่วน!',  icon: '🔥', coin: 35, xp: 20, drain: 2.6, interval: .5 }   // ออเดอร์เล็กสุด = 1,000+ เหรียญ
+    { name: 'คนพลุกพล่าน',       icon: '🟠', coin: 2,  xp: 2,  drain: 1.7, interval: .7 },
+    { name: 'ชั่วโมงเร่งด่วน!',  icon: '🔥', coin: 3,  xp: 3,  drain: 2.6, interval: .5 }
   ];
   const CUSTOMER_MAX_PROBE = 40;  // ใส่รูป Burger/customer_1.png ... customer_40.png กี่รูปก็ได้ (เว้นเลขได้) ระบบหาเองแล้วสุ่ม
   const POS = [30, 17, 5];        // ตำแหน่ง (% ความกว้างฉาก) คนหน้าเคาน์เตอร์ / คนที่ต่อคิว
@@ -5295,9 +5296,9 @@ window.closeConicScreen = closeConic;
   function finishOrder(c) {
     const o = c.order, L = LEVELS[G.lvl];
     const extras = o.burgers.reduce((s, l) => s + l.length - 3, 0);
-    let base = 30 * o.burgers.length + 8 * extras + (o.fries ? 25 : 0) + (o.cola ? 25 : 0);
-    if (c.pat > PATIENCE * .5) base += 10;   // เสิร์ฟไว = ทิป
-    const coin = base * L.coin, xp = Math.max(1, Math.round(base / 3 * L.xp));
+    let base = 10 * o.burgers.length + 2 * extras + (o.fries ? 6 : 0) + (o.cola ? 6 : 0);
+    if (c.pat > PATIENCE * .5) base += 3;   // เสิร์ฟไว = ทิป
+    const coin = base * L.coin, xp = Math.max(1, Math.round(base * L.xp));
     G.served++; G.earn += coin;
     $('bgEarn').textContent = '+' + G.earn.toLocaleString();
     if (window.BurgerHost) window.BurgerHost.reward(coin, xp);
