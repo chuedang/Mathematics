@@ -1702,15 +1702,15 @@ function closeBattleResult() {
       <div class="fairy-shard-chip">${shardImgHTML()} เศษภูติ <b class="num">x${shards}</b></div>`;
   }
 
-  async function postFairyRoll(shardsUsed) {
+  async function postFairyRoll(shardsUsed, count = 1) {
     // ไม่ลองซ้ำอัตโนมัติ เพราะถ้าคำขอแรกสำเร็จแล้วแต่คำตอบไม่ถึง จะถูกหักเหรียญซ้ำ
-    const payload = new URLSearchParams({ action: "rollFairy", id: studentKey, shardsUsed: String(shardsUsed || 0) });
+    const payload = new URLSearchParams({ action: "rollFairy", id: studentKey, shardsUsed: String(shardsUsed || 0), count: String(count) });
     const response = await fetch(API_URL, { method: "POST", body: payload });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return await response.json();
   }
 
-  // สุ่มภูติ count ตัว: เรียกเซิร์ฟเวอร์ทีละตัวต่อเนื่องกัน (ตัวละ FAIRY_ROLL_COST) แล้วสรุปผลทีเดียว
+  // สุ่มภูติ count ตัว: ส่งคำขอเดียวให้เซิร์ฟเวอร์สุ่มทั้งชุด (ตัวละ FAIRY_ROLL_COST) แล้วโชว์ผลพร้อมกัน
   // เศษภูติที่ใส่ = ต่อการสุ่ม 1 ครั้ง (ถ้าเศษที่เหลือไม่พอ ใช้เท่าที่มี)
   async function rollFairy(count = 1) {
     if (_fairyRolling) return;
@@ -1734,27 +1734,11 @@ function closeBattleResult() {
       await saveWalletAndData();
 
       showFairyRollAnimation(count);
-      const minDelay = new Promise(r => setTimeout(r, 1500));
+      const minDelay = new Promise(r => setTimeout(r, count > 1 ? 700 : 1500));
+      const betShards = Math.min(fairyShardBet, fairyBetLimit());   // เซิร์ฟเวอร์ตรวจซ้ำกับค่าในชีทอีกที
 
-      for (let i = 0; i < count; i++) {
-        if (wallet.coins < FAIRY_ROLL_COST) { stopMsg = "เหรียญไม่พอสำหรับสุ่มต่อ"; break; }
-        const betShards = Math.min(fairyShardBet, fairyBetLimit());   // เซิร์ฟเวอร์ตรวจซ้ำกับค่าในชีทอีกที
-
-        let result;
-        try {
-          result = await postFairyRoll(betShards);
-        } catch (e) {
-          stopMsg = (e && e.message) || "สุ่มภูติไม่สำเร็จ";
-          break;
-        }
-
-        if (!result || result.success !== true) {
-          if (result && typeof result.coin === "number") { wallet.coins = result.coin; updateWalletUI(); }
-          stopMsg = (result && result.message) || "สุ่มภูติไม่สำเร็จ";
-          break;
-        }
-
-        // อัปเดตข้อมูลฝั่งเว็บให้ตรงกับชีททุกครั้ง (กันการเซฟครั้งถัดไปเขียนทับ)
+      // ใส่ผลของการสุ่ม 1 ตัวเข้าข้อมูลฝั่งเว็บ ให้ตรงกับชีททุกครั้ง (กันการเซฟครั้งถัดไปเขียนทับ)
+      const applySingle = (result) => {
         wallet.coins = result.coin;
         inventory.shard = result.shards;
         currentStudent.items = { ...inventory };
@@ -1762,10 +1746,50 @@ function closeBattleResult() {
         const f = getFairyById(result.fairyId);
         if (result.isNew && f && !isFairyOwned(f)) ownedFairyIds.push(f.id);
         results.push({ result, f });
-
         updateWalletUI();
         const prog = document.getElementById("fairyRollProgress");
         if (prog) prog.textContent = `${results.length}/${count}`;
+      };
+      const failFrom = (result) => {
+        if (result && typeof result.coin === "number") { wallet.coins = result.coin; updateWalletUI(); }
+        return (result && result.message) || "สุ่มภูติไม่สำเร็จ";
+      };
+
+      // ⚡ สุ่มหลายตัว: ส่งคำขอเดียว ให้เซิร์ฟเวอร์สุ่ม+บันทึกทั้งชุดทีเดียว (เร็ว และเขียนชีทครั้งเดียว)
+      let legacyServer = false;   // เซิร์ฟเวอร์เวอร์ชันเก่า (ยังไม่รู้จัก count) → สุ่มได้ทีละตัว
+      if (count > 1) {
+        let batch = null;
+        try {
+          batch = await postFairyRoll(betShards, count);
+        } catch (e) {
+          // ไม่ทราบว่าเซิร์ฟเวอร์ทำงานไปแล้วหรือยัง จึงไม่ส่งซ้ำ (กันหักเหรียญสองรอบ)
+          throw new Error(((e && e.message) || "สุ่มภูติไม่สำเร็จ") + " — ถ้าเหรียญหรือภูติผิดปกติ ให้รีเฟรชหน้าเกมเพื่อโหลดข้อมูลล่าสุด");
+        }
+        if (batch && batch.success === true && Array.isArray(batch.results) && batch.results.length > 0) {
+          batch.results.forEach(applySingle);
+          if (batch.results.length < count) stopMsg = "เหรียญไม่พอสำหรับสุ่มต่อ";
+        } else if (batch && batch.success === true) {
+          applySingle(batch);          // เซิร์ฟเวอร์เก่า: สุ่มให้แค่ 1 ตัว → เหลือสุ่มต่อทีละตัวด้านล่าง
+          legacyServer = true;
+        } else {
+          stopMsg = failFrom(batch);
+        }
+      }
+
+      // สุ่มทีละตัว: ใช้กับการสุ่ม 1 ตัว และเป็นทางสำรองเมื่อเซิร์ฟเวอร์ยังเป็นเวอร์ชันเก่า
+      if (count === 1 || legacyServer) {
+        for (let i = results.length; i < count; i++) {
+          if (wallet.coins < FAIRY_ROLL_COST) { stopMsg = "เหรียญไม่พอสำหรับสุ่มต่อ"; break; }
+          let result;
+          try {
+            result = await postFairyRoll(Math.min(fairyShardBet, fairyBetLimit()), 1);
+          } catch (e) {
+            stopMsg = (e && e.message) || "สุ่มภูติไม่สำเร็จ";
+            break;
+          }
+          if (!result || result.success !== true) { stopMsg = failFrom(result); break; }
+          applySingle(result);
+        }
       }
 
       await minDelay;
@@ -2079,10 +2103,16 @@ function closeBattleResult() {
       .filter(v => re.test(v));
   }
 
-  // ⭐ รางวัลของแต่ละภารกิจ เพิ่มขึ้นเรื่อยๆ แบบลำดับเลขคณิต 50, 60, 70, ...
+  // ⭐ รางวัลภารกิจ (การบ้าน) = แหล่งรายได้หลักของเกม สำคัญกว่ามินิเกมทุกเกม
+  //    เหรียญ: 300, 350, 400, ... (เพิ่มทีละ 50)   EXP: 50, 60, 70, ... (เหมือนเดิม)
+  const MISSION_COIN_BASE = 300;
+  const MISSION_COIN_STEP = 50;
   const MISSION_REWARD_BASE = 50;
   const MISSION_REWARD_STEP = 10;
-  function getMissionReward(idx) {
+  function getMissionCoin(idx) {
+    return MISSION_COIN_BASE + MISSION_COIN_STEP * idx;
+  }
+  function getMissionReward(idx) {   // EXP
     return MISSION_REWARD_BASE + MISSION_REWARD_STEP * idx;
   }
 
@@ -5090,6 +5120,7 @@ let chosenFriendPetIndex =
       const isDone = isMissionDone(m);
       // ⭐ รางวัลเพิ่มขึ้นเรื่อยๆ แบบลำดับเลขคณิต (50, 60, 70, ...) ตามลำดับภารกิจ
       const rewardVal = getMissionReward(idx);
+      const rewardCoin = getMissionCoin(idx);
       
       let statusBadge = isDone 
         ? `<span class="status-badge done-bg">เสร็จสิ้น</span>` 
@@ -5099,14 +5130,14 @@ let chosenFriendPetIndex =
       if (isClaimed) {
         actionBtn = `<div class="claimed-tag">รับรางวัลแล้ว ✔️</div>`;
       } else if (isDone) {
-        actionBtn = `<button class="claim-btn" onclick="claimMissionReward(${idx})">🎁 รับรางวัล (+${rewardVal} Coin/XP)</button>`;
+        actionBtn = `<button class="claim-btn" onclick="claimMissionReward(${idx})">🎁 รับรางวัล (+${rewardCoin} 💰 / +${rewardVal} XP)</button>`;
       }
 
       return `
         <div class="mission-item" style="border-left-color: ${isDone ? 'var(--leaf)' : '#ccc'};">
           ${statusBadge}
           <div style="font-weight:600; color:var(--ink);">${m.name || 'ภารกิจ'}</div>
-          <div style="font-size:11px; color:var(--ink-soft); margin-top:3px;">รางวัล: 💰 ${rewardVal} เหรียญ | ⭐ ${rewardVal} XP</div>
+          <div style="font-size:11px; color:var(--ink-soft); margin-top:3px;">รางวัล: 💰 ${rewardCoin} เหรียญ | ⭐ ${rewardVal} XP</div>
           ${actionBtn}
         </div>
       `;
@@ -5150,15 +5181,16 @@ let chosenFriendPetIndex =
 
     claimedList.push(rewardKey);
     // ⭐ รางวัลเพิ่มขึ้นเรื่อยๆ แบบลำดับเลขคณิต (50, 60, 70, ...) ตามลำดับภารกิจ
-    const rewardVal = getMissionReward(missionIdx);
+    const rewardVal = getMissionReward(missionIdx);   // EXP
+    const rewardCoin = getMissionCoin(missionIdx);    // เหรียญ
 
-    wallet.coins += rewardVal;
+    wallet.coins += rewardCoin;
     wallet.exp += rewardVal;
 
     renderMissions();
     updateWalletUI();
     await saveWalletAndData();
-    popMessage(`🎉 รับรางวัลภารกิจสำเร็จ! (+${rewardVal} Coin/XP)`);
+    popMessage(`🎉 รับรางวัลภารกิจสำเร็จ! (+${rewardCoin} 💰 / +${rewardVal} XP)`);
   }
 
   // ⭐ ถ้าเปิดเกมค้างข้ามเที่ยงคืน ให้ประเมินสถานะน้ำ/อาหาร/ป่วย/ตายใหม่ทันที (ไม่ต้องรีเฟรช)
