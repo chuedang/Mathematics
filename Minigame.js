@@ -21,7 +21,7 @@
         <button class="mghub-card" onclick="mgHubGo('math')"><img src="Icon/cal.png" alt=""><b>บวก ลบ คูณ หาร</b><small>เลือกโหมดฝึกได้ตามใจ</small></button>
         <button class="mghub-card" onclick="mgHubGo('factor')"><img src="Icon/factor.png" alt=""><b>แยกตัวประกอบ</b><small>ถูกข้อละ +8 💰</small></button>
         <button class="mghub-card" onclick="mgHubGo('equation')"><img src="Icon/equation.png" alt=""><b>แก้สมการ</b><small>ถูกข้อละ +8 💰 (2 ตัวแปร +20)</small></button>
-        <button class="mghub-card" onclick="mgHubGo('plant')"><img src="Icon/Plant.png" alt=""><b>แปลงผัก</b><small>ซ่อมสำเร็จ +100 💰 ต่อแปลง</small></button>
+        <button class="mghub-card" onclick="mgHubGo('plant')"><img src="Icon/Plant.png" alt=""><b>แปลงผัก</b><small>ซ่อมสำเร็จ +100 💰 ต่อแปลง · ครบ 6 จุด +25,000 💰</small></button>
         <button class="mghub-card" onclick="mgHubGo('landing')"><span class="mghub-emoji">🚀</span><b>ลงจอดยานอวกาศ</b><small>ลงจอดสำเร็จ +40 💰</small></button>
         <button class="mghub-card" onclick="mgHubGo('burger')"><span class="mghub-new">ใหม่!</span><span class="mghub-emoji">🍔</span><b>ทำเบอร์เกอร์</b><small>เสิร์ฟครบออเดอร์ +10~40 💰 (ยิ่งวุ่นยิ่งได้เพิ่ม)</small></button>
         <button class="mghub-card" onclick="mgHubGo('conic')"><span class="mghub-new">ใหม่!</span><span class="mghub-emoji">🔺</span><b>ภาคตัดกรวย</b><small>ประกอบยานครบ 5 ชิ้น +150 💰</small></button>
@@ -2136,6 +2136,7 @@ function slopeCheck(){
 }
 
 const PL_REWARD_COIN = 100, PL_REWARD_EXP = 100;   // รางวัลต่อแปลงที่ซ่อมสำเร็จ
+const PL_ALL_COIN = 25000, PL_ALL_EXP = 1000;       // โบนัสเมื่อซ่อมครบทั้ง 6 จุด
 function finish(v, r){
   if (!S.open) return;
   S.busy = false; S.anim = null; S.ok = r.ok;
@@ -2150,7 +2151,13 @@ function finish(v, r){
     H.reward(coin, xp);
     S.save.used[S.sel] = 0; writeSave();
     S.reveal = true;
-    msg(`✅ ซ่อมสำเร็จ! +${coin} 💰  +${xp} ⭐  (น้ำเหลือ ${left} หยด)`, 'good');
+    let extra = '';
+    if (brokenCount() === 0){   // จุดสุดท้ายเพิ่งซ่อมเสร็จ → ครบทั้ง 6 จุด
+      H.reward(PL_ALL_COIN, PL_ALL_EXP);
+      extra = `\n🏆 ซ่อมครบทั้ง 6 แปลง! โบนัส +${PL_ALL_COIN.toLocaleString()} 💰 +${PL_ALL_EXP.toLocaleString()} ⭐`;
+      H.pop(`🏆 ซ่อมแปลงผักครบ 6 จุด! รับโบนัส +${PL_ALL_COIN.toLocaleString()} 💰`);
+    }
+    msg(`✅ ซ่อมสำเร็จ! +${coin} 💰  +${xp} ⭐  (น้ำเหลือ ${left} หยด)` + extra, 'good');
     const nb = $('plNew'); nb.textContent = '🌾 กลับไปแปลงผัก'; nb.style.display = ''; lock();
     refreshCoins(); updateFoot();
   } else if (S.tries <= 0){
@@ -2167,7 +2174,7 @@ function refreshCoins(){ const el = $('plCoins'); if (el) el.textContent = windo
 function updateFoot(){
   const el = $('plFoot'); if (!el) return;
   const n = brokenCount();
-  el.innerHTML = n ? `🔧 ต้องซ่อมอีก <b>${n}</b> จุด · แตะเครื่องที่มี <b>❗</b>` : '🌈 ทุกจุดทำงานดี! พรุ่งนี้มาตรวจแปลงอีกนะ';
+  el.innerHTML = n ? `🔧 ต้องซ่อมอีก <b>${n}</b> จุด · แตะเครื่องที่มี <b>❗</b><br>🏆 ซ่อมครบทุกจุดรับโบนัส <b>${PL_ALL_COIN.toLocaleString()} 💰</b>` : '🌈 ทุกจุดทำงานดี! พรุ่งนี้มาตรวจแปลงอีกนะ';
   el.classList.toggle('ok', !n);
 }
 
